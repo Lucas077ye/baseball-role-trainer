@@ -3,3 +3,5 @@ dist/
 tests/.*.cjs
 *.log
 .env*
+
+tests/browser-artifacts/

@@ -1,32 +1,27 @@
 # 九局 · 角色训练场
 
-独立的单人棒球角色训练原型，React + TypeScript + Vite。版本 `0.1.0-alpha.1`。
+独立的单人棒球训练游戏，React + TypeScript + Vite。当前版本 **0.2.0-beta.1**。
 
-玩家控制一个角色，其他队员按默认训练预案行动。包含一二垒夹杀、外野接应、一垒跑者进二垒；支持 WASD、点击移动和触控摇杆。训练结束后可复盘、同局重试、导出/导入记录。
+[打开游戏](https://lucas077ye.github.io/baseball-role-trainer/) · [PVE随机挑战](https://lucas077ye.github.io/baseball-role-trainer/?mode=pve) · [三步教学](https://lucas077ye.github.io/baseball-role-trainer/?mode=learn)
 
-原战术板保留在 https://lucas077ye.github.io/baseball-defense-trainer/ ，本项目不修改它的代码或浏览器存档。
+PVE选择进攻或防守，应对内野地滚球、外野安打、高飞球、偏传续接。防守接稳后自动切换控制，进攻控制指定跑者。游戏中只保留球场、必要状态与操作；结束后再看复盘。原夹杀等专项训练仍在入口保留。
 
-## 开发
+## 操作
 
-```sh
-pnpm install --frozen-lockfile
-pnpm test
-pnpm run dev
-pnpm run build
-```
+- WASD/方向键、点击球场、手机摇杆移动。
+- 防守：轻点传球使用推荐接应；拖动传球按钮或鼠标朝向后按E定向传球。Q切换自由球处理者。
+- 跑者：Shift或进垒按钮，X返回，Z近垒滑垒。转身消耗体力并需要时间。
+- 空格或右上角暂停；离开页面自动暂停。
+- 最近六局PVE复盘保存在当前浏览器，可导出分享、导入回看、按原种子再试。旧专项记录独立保留。
 
-Node 22 / pnpm 10.11.0。产物 `dist/`，Vite 相对路径可用于 GitHub Pages 项目站点。推送 main 后先测试、构建再部署。
+## 开发与验证
 
-## 使用
+Node22 / pnpm10.11.0。运行 pnpm install --frozen-lockfile、pnpm test、pnpm run test:balance、pnpm run build。产物dist使用相对路径；GitHub Actions先测试构建再发布。
 
-1. 选择练习和角色，阅读操作指南。
-2. 开始后用 WASD/方向键、点击地面或虚拟摇杆移动。点击目的地与键盘输入互相接管。
-3. 防守：Q 要球、E 传球；下拉框选择接球队员。进攻：前进/返垒，近垒时 Z 滑垒、X 扑垒。
-4. 空格暂停。离开页面自动暂停。传球已出手或滑扑已开始时不能取消。
-5. 完成后回放事件、导出记录或重试相同种子。记录仅存在当前设备，不自动上传。
+[当前PVE规范](docs/PVE.md) · [八轮累计验收](docs/PVE_ACCEPTANCE.md) · [脚本批量结果](docs/PVE_BALANCE.json)
 
-## 范围与限制
+## 边界
 
-这是第0–6轮的可玩原型，不是完整比赛或完整裁判系统。自动接球与触杀用于训练反馈；不含完整妨碍判罚、滑垒碰撞、挥棒、投球操作、多人联网、离线缓存。数据为训练预设，未经实测校准。历史导入用于回放和相同种子重试，不是恢复进行中的比赛。
+当前为单跑者实时训练，未覆盖所有棒球局面，不是完整九局比赛。未实现PVP、投打操作、完整规则裁判、离线缓存或云同步。数值为未校准训练预设。导入记录仅回放及重新挑战，不恢复进行中的局面。浏览器视口检查不能替代苹果/安卓真实触控验收。
 
-规范与验证见 [项目进度](docs/PROJECT_OUTLINE.md)、[功能规范](docs/SPEC.md)、[模拟规范](docs/SIMULATION.md)、[验收记录](docs/VERIFICATION.md)。苹果/安卓真机验收仍需用户实际操作。
+[原战术板](https://lucas077ye.github.io/baseball-defense-trainer/)独立保留，本项目不改动其代码或浏览器存档。

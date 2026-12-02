@@ -1,3 +1,5 @@
+> 当前新增 PVE 以 [PVE.md](PVE.md) 为准，八轮进度见 [PVE_ACCEPTANCE.md](PVE_ACCEPTANCE.md)。下文保留为原专项训练的规范与历史进度。
+
 # 项目进度 · 2026-12-02
 
 原战术板基线：beta.29，提交 bf4ec4f26a7baa643983e6c44b3e0c98005a4185。

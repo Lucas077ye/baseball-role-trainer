@@ -1,0 +1,56 @@
+{
+  "note": "脚本按规划点移动、0.3秒后传推荐对象，不代表人类胜率。Node v24.19.0 / win32",
+  "report": [
+    {
+      "family": "ground",
+      "cases": 100,
+      "outcomes": {
+        "一垒封杀": 97,
+        "安全上一垒": 3
+      },
+      "catches": 0,
+      "throws": 87,
+      "timeouts": 0,
+      "median": 2.86,
+      "max": 4.48
+    },
+    {
+      "family": "outfield",
+      "cases": 100,
+      "outcomes": {
+        "安全推进至二垒": 30,
+        "跑者被触杀": 70
+      },
+      "catches": 0,
+      "throws": 130,
+      "timeouts": 0,
+      "median": 4.34,
+      "max": 6.08
+    },
+    {
+      "family": "fly",
+      "cases": 100,
+      "outcomes": {
+        "接杀后完成回垒": 72,
+        "第三出局 · 接杀": 28
+      },
+      "catches": 100,
+      "throws": 142,
+      "timeouts": 0,
+      "median": 7.12,
+      "max": 7.54
+    },
+    {
+      "family": "error",
+      "cases": 100,
+      "outcomes": {
+        "安全推进至二垒": 100
+      },
+      "catches": 0,
+      "throws": 157,
+      "timeouts": 0,
+      "median": 6.08,
+      "max": 6.08
+    }
+  ]
+}

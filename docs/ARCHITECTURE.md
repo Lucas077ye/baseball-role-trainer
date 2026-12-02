@@ -1,3 +1,5 @@
+> 当前新增 PVE 以 [PVE.md](PVE.md) 为准，八轮进度见 [PVE_ACCEPTANCE.md](PVE_ACCEPTANCE.md)。下文保留为原专项训练的规范与历史进度。
+
 # 架构
 
 - `src/engine.ts`：无浏览器依赖的确定性状态机。状态就地更新供固定步循环调用；createGame以种子构造全新状态，不共享可变角色位置。
