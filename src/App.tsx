@@ -1,3 +1,4 @@
+import RundownDemo from './RundownDemo';
 import {useEffect,useRef,useState} from 'react';
 import {actor,athletic,bases,cancel,createGame,drills,feedback,parseRecord,passTo,pause,positions,record,requestBall,runTo,setAxis,setDestination,start,tick,DT,type Drill,type Role,type Saved,type V} from './engine';
 
@@ -11,6 +12,7 @@ export default function App(){
  const game=useRef(createGame('rundown','1B',20261202));const [,render]=useState(0);
  const [target,setTarget]=useState<Role>('2B'),[camera,setCamera]=useState<'field'|'follow'>('follow'),[help,setHelp]=useState(true),[hints,setHints]=useState(true);
  const [saved,setSaved]=useState<Saved[]>([]),[storageMessage,setStorageMessage]=useState('记录仅保存在本机浏览器'),[replay,setReplay]=useState<Saved|null>(null),[cursor,setCursor]=useState(0),[replayPlay,setReplayPlay]=useState(false);
+ const [demo,setDemo]=useState(false);
  const [zoom,setZoom]=useState(1);
  const [stick,setStick]=useState({x:0,y:0});const keys=useRef(new Set<string>());const joy=useRef<HTMLDivElement>(null);const svg=useRef<SVGSVGElement>(null);const saveToken=useRef('');const accumulated=useRef(0);
  const refresh=()=>render(n=>n+1);const g=game.current;
@@ -31,7 +33,7 @@ export default function App(){
  useEffect(()=>{
   const input=(e:KeyboardEvent)=>e.target instanceof HTMLElement&&['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);
   const axis=()=>{const k=keys.current;setAxis(game.current,{x:(k.has('d')||k.has('arrowright')?1:0)-(k.has('a')||k.has('arrowleft')?1:0),y:(k.has('w')||k.has('arrowup')?1:0)-(k.has('s')||k.has('arrowdown')?1:0)});};
-  const down=(e:KeyboardEvent)=>{if(input(e)||help||replay)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;
+  const down=(e:KeyboardEvent)=>{if(input(e)||help||demo||replay)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;
    if(k===' '){game.current.status==='playing'?pause(game.current):start(game.current);refresh();return;}
    keys.current.add(k);axis();if(k==='q')requestBall(game.current);if(k==='e')passTo(game.current,target);if(k==='escape')cancel(game.current);if(k==='z')athletic(game.current,'slide');if(k==='x')athletic(game.current,'dive');refresh();};
   const up=(e:KeyboardEvent)=>{keys.current.delete(e.key.toLowerCase());axis();};
@@ -39,7 +41,7 @@ export default function App(){
   const visibility=()=>{if(document.hidden)blur();};
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);
   return ()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);};
- },[target,help,replay]);
+ },[target,help,demo,replay]);
  const review=(r:Saved)=>{pause(g);setReplay(r);setCursor(0);setReplayPlay(false);refresh();};
  const shown=replay?.frames[cursor]??{t:g.time,actors:g.actors,ball:g.ball.p,z:g.ball.z,owner:g.ball.owner};
  const player=shown.actors.find(a=>a.id===(replay?.role??role))!;const center=xy(player.p);const view=camera==='follow'?`${center.x-150/zoom} ${center.y-125/zoom} ${300/zoom} ${250/zoom}`:'0 0 960 680';
@@ -73,7 +75,7 @@ export default function App(){
      </svg>
      <div className="camera"><button aria-label="放大球场" disabled={camera==='follow'&&zoom>=1.8} onClick={()=>{setCamera('follow');setZoom(z=>Math.min(1.8,z+.2));}}>＋</button><button aria-label="缩小球场" disabled={camera==='field'||zoom<=.6} onClick={()=>setZoom(z=>Math.max(.6,z-.2))}>−</button><button aria-label="切换全场与跟随视角" onClick={()=>setCamera(camera==='field'?'follow':'field')}>{camera==='field'?'跟随角色':'全场视角'}</button><button aria-pressed={hints} onClick={()=>setHints(!hints)}>提示 {hints?'开':'关'}</button></div>
      <div className="legend"><span>◆ 跑者</span><span>● 守备</span><span className="gold">◎ 你</span></div>
-     {g.status==='ready'&&!replay&&<div className="start-prompt"><span>你的角色 · {roleName(role)}</span><strong>看清局面，做出下一步。</strong><button className="primary" onClick={()=>action(()=>start(g))}>开始这一球 <span>↗</span></button></div>}
+     {g.status==='ready'&&!replay&&<div className="start-prompt"><span>你的角色 · {roleName(role)}</span><strong>看清局面，做出下一步。</strong>{drill==='rundown'&&<button onClick={()=>setDemo(true)}>先看夹杀演示 ▷</button>}<button className="primary" onClick={()=>action(()=>start(g))}>开始这一球 <span>↗</span></button></div>}
      {g.status==='paused'&&!replay&&!help&&<button className="pause-overlay" onClick={()=>action(()=>start(g))}>已暂停 · 继续</button>}
     </div>
     <div className="live-strip"><span className="possession">球权 <b>{shown.owner??'空中 / 自由球'}</b></span><p role="status">{replay?'拖动时间轴，查看关键选择。':g.notice}</p></div>
@@ -87,7 +89,7 @@ export default function App(){
     <p className="goal">{drills[drill].goal}</p>
     <div className="seed">局面编号 {seed}<span>训练预设 · 非实测</span></div>
     <section className="commands"><h3>{role==='R'?'跑垒动作':'防守动作'}<small>{role==='R'?'进攻方':own?'当前持球':'无球接替'}</small></h3>
-     {role==='R'?<><div className="button-grid"><button disabled={!running||!!g.motion} onClick={()=>action(()=>runTo(g,'second'))}>冲二垒 ↑</button><button disabled={!running||!!g.motion} onClick={()=>action(()=>runTo(g,'first'))}>回一垒 ↓</button><button disabled={!running||g.cooldown>0} onClick={()=>action(()=>athletic(g,'slide'))}>滑垒 <kbd>Z</kbd></button><button disabled={!running||g.cooldown>0} onClick={()=>action(()=>athletic(g,'dive'))}>扑垒 <kbd>X</kbd></button></div><p className="hint">接近垒包1–5米使用滑扑。动作中不能转向。</p></>:<><label className="receiver">传给谁<select aria-label="传球目标" value={target} onChange={e=>setTarget(e.target.value as Role)}>{positions.filter(p=>p!==role).map(p=><option key={p} value={p}>{p} · {roleName(p)}</option>)}</select></label><div className="button-grid"><button disabled={!running||own} onClick={()=>action(()=>requestBall(g))}>要球 <kbd>Q</kbd></button><button className="pass-button" disabled={!running||!own||!!g.pass} onClick={()=>action(()=>{passTo(g,target);})}>传球 <kbd>E</kbd></button></div><p className="hint">先进入有效接球位置再要球；电脑会判断线路。传球前移到跑者侧面。</p></>}
+     {role==='R'?<><div className="button-grid"><button disabled={!running||!!g.motion} onClick={()=>action(()=>runTo(g,'second'))}>冲二垒 ↑</button><button disabled={!running||!!g.motion} onClick={()=>action(()=>runTo(g,'first'))}>回一垒 ↓</button><button disabled={!running||g.cooldown>0} onClick={()=>action(()=>athletic(g,'slide'))}>滑垒 <kbd>Z</kbd></button><button disabled={!running||g.cooldown>0} onClick={()=>action(()=>athletic(g,'dive'))}>扑垒 <kbd>X</kbd></button></div><p className="hint">接近垒包1–5米使用滑扑。动作中不能转向。</p></>:<><label className="receiver">传给谁<select aria-label="传球目标" value={target} onChange={e=>setTarget(e.target.value as Role)}>{positions.filter(p=>p!==role).map(p=><option key={p} value={p}>{p} · {roleName(p)}</option>)}</select></label><div className="button-grid"><button disabled={!running||own} onClick={()=>action(()=>requestBall(g))}>要球 <kbd>Q</kbd></button><button className="pass-button" disabled={!running||!own||!!g.pass} onClick={()=>action(()=>{passTo(g,target);})}>传球 <kbd>E</kbd></button></div><p className="hint">先进入有效接球位置再要球；电脑会判断线路。追击中可随时按 E 发起传球，仍需完成出手动作。</p></>}
      <button className="cancel" disabled={!running||!!g.motion} onClick={()=>action(()=>cancel(g))}>停下 / 取消未出手动作</button>
     </section>
     <div className="transport"><button disabled={!!replay||g.status==='ended'} onClick={()=>action(()=>g.status==='playing'?pause(g):start(g))}>{g.status==='playing'?'暂停':'开始 / 继续'} <kbd>空格</kbd></button><button disabled={g.status==='playing'} onClick={()=>reset(drill,role,seed)}>同局重试</button><button disabled={g.status==='playing'} onClick={()=>reset(drill,role,(seed+1)>>>0)}>新随机局面</button></div>
@@ -97,6 +99,7 @@ export default function App(){
   </main>
   {(g.status==='ended'||replay)&&<section className="review-bar" aria-label="本局复盘"><div><span className="eyebrow">REVIEW / 复盘</span><h2>{replay?.outcome??g.outcome}</h2></div><div className="review-content">{(replay?.feedback??feedback(g)).map((s,i)=><p key={i}>{s}</p>)}<div className="review-actions"><button onClick={()=>{if(!replay)review(record(g));setReplayPlay(!replayPlay);}}>{replayPlay?'暂停回放':'播放回放'}</button><button onClick={()=>download(replay??record(g))}>导出记录</button><button onClick={()=>reset(replay?.drill??drill,replay?.role??role,replay?.seed??seed)}>重试这个局面</button>{replay&&<button onClick={()=>{setReplay(null);setReplayPlay(false);}}>关闭回放</button>}</div>{replay&&<label className="timeline">回放时间 {shown.t.toFixed(1)}秒<input aria-label="回放时间轴" type="range" min="0" max={Math.max(0,replay.frames.length-1)} value={cursor} onChange={e=>{setCursor(Number(e.target.value));setReplayPlay(false);}}/></label>}<details><summary>关键事件 · {(replay?.events??g.events).length}</summary><ol>{(replay?.events??g.events).map((e,i)=><li key={i}><time>{e.t.toFixed(1)}s</time>{e.text}</li>)}</ol></details></div></section>}
   <footer>九局 · alpha.1 <span>连续时钟 / 单角色 / 自动队友</span><a href="https://lucas077ye.github.io/baseball-defense-trainer/" target="_blank" rel="noreferrer">打开原战术板 ↗</a></footer>
-  {help&&<div className="modal-backdrop"><section className="guide" role="dialog" aria-modal="true" aria-labelledby="guide-title"><span className="eyebrow">WELCOME TO FIELD LAB</span><h2 id="guide-title">这次，你就是场上的一员。</h2><p>只控制一个角色，其他队员按默认训练预案协作。这不是完整比赛裁判，也不是球队唯一战术答案。</p><ol>{drills[drill].steps.map(s=><li key={s}>{s}</li>)}</ol><div className="guide-controls"><span><b>电脑</b> WASD / 点击地面移动<br/>Q 要球 · E 传球 · 空格暂停</span><span><b>手机</b> 左侧摇杆移动<br/>点击动作按钮；支持横竖屏</span></div><p className="hint">离开页面或切换应用会自动暂停。训练结束可回看、重试和导出。当前仅支持这三个专项，不含投打操作与完整比赛。</p><button autoFocus className="primary" onClick={()=>setHelp(false)}>进入训练场 →</button></section></div>}
+  {demo&&<RundownDemo onClose={()=>setDemo(false)}/>}
+  {help&&<div className="modal-backdrop"><section className="guide" role="dialog" aria-modal="true" aria-labelledby="guide-title"><span className="eyebrow">WELCOME TO FIELD LAB</span><h2 id="guide-title">这次，你就是场上的一员。</h2><p>只控制一个角色，其他队员按默认训练预案协作。这不是完整比赛裁判，也不是球队唯一战术答案。</p><ol>{drills[drill].steps.map(s=><li key={s}>{s}</li>)}</ol><div className="guide-controls"><span><b>电脑</b> WASD / 点击地面移动<br/>Q 要球 · E 传球 · 空格暂停</span><span><b>手机</b> 左侧摇杆移动<br/>点击动作按钮；支持横竖屏</span></div><p className="hint">离开页面或切换应用会自动暂停。训练结束可回看、重试和导出。当前仅支持这三个专项，不含投打操作与完整比赛。</p>{drill==='rundown'&&<button className="primary" onClick={()=>{setHelp(false);setDemo(true);}}>观看夹杀操作演示 ▷</button>}<button autoFocus className="primary" onClick={()=>setHelp(false)}>进入训练场 →</button></section></div>}
  </div>;
 }

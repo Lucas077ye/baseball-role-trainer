@@ -8,3 +8,5 @@
 .arena-top{padding:14px 20px 6px}.workspace{grid-template-columns:minmax(0,1fr) 290px;gap:16px}.camera button{min-height:44px;min-width:44px;font-size:12px}.camera{top:8px;right:10px}.legend{pointer-events:none}
 @media(min-width:701px) and (max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr) 235px;gap:10px}.app{padding:0 10px}.arena-top h1{font-size:17px}.arena-top{padding:12px}.camera{gap:4px}.camera button{padding:6px;font-size:10px}}
 @media(max-width:700px){.arena{height:58svh;min-height:390px}.arena-top{padding:10px 12px 4px}.camera{top:5px;right:6px;gap:4px}.camera button{padding:6px;min-width:38px;font-size:10px}.workspace{gap:8px}.field-wrap{min-height:260px}}
+
+.demo{width:min(660px,100%);max-width:660px}.demo svg{display:block;width:100%;margin:16px 0}.demo h3{margin:12px 0 6px}.demo .review-actions .primary{width:auto;margin:0}.demo>a{font-size:11px}

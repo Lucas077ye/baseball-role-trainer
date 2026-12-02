@@ -57,10 +57,11 @@ export function passTo(g:Game,to:Role,automatic=false,point?:V):boolean{
  if(g.status!=='playing'||g.pass||!g.ball.owner||to==='R'||to===g.ball.owner||!g.actors.some(a=>a.id===to))return false;
  const from=g.ball.owner,a=actor(g,from),b=actor(g,to),target=point??b.p;
  if(!automatic&&from!==g.role){log(g,'你还没有持球，可以先要球。');return false;}
- if(!clearLane(g,a.p,target)){if(!automatic)log(g,'传球线路被跑者挡住，请移动到侧面再传。');return false;}
+ const obstructed=!clearLane(g,a.p,target);
+ if(automatic&&obstructed)return false;
  g.pass={from,to,point:{...target},phase:'prepare',age:0,duration:0,start:{...a.p}};
  b.target={...target};b.task='准备接球';if(from===g.role)g.intent=null;
- log(g,`${from} 准备传给 ${to}；出手前可取消。`,'decision');return true;
+ log(g,`${from} 准备传给 ${to}；出手前可取消。${obstructed?' 注意：跑者在线路附近，建议侧身出球。':''}`,'decision');return true;
 }
 export function requestBall(g:Game){
  if(g.status!=='playing'||g.role==='R')return;

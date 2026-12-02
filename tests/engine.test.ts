@@ -62,3 +62,7 @@ test('所有练习/角色/随机种子都有有限结局，数字有限且不溢
   const g=createGame(drill,role as Role,seed);start(g);if(role==='R')runTo(g,'second');steps(g,2300);assert.equal(g.status,'ended',`${drill}/${role}/${seed}`);assert.ok(g.time<=45.01);assert.ok(g.frames.length<=901);for(const a of g.actors)assert.ok(Number.isFinite(a.p.x)&&Number.isFinite(a.p.y));parseRecord(JSON.stringify(record(g)));
  }
 });
+
+test('玩家追击中可沿跑者所在方向传球，提示风险而不禁止',()=>{
+ const g=createGame('rundown','1B');start(g);actor(g,'2B').p={...bases.second};setAxis(g,{x:-1,y:1});steps(g,8);assert.ok(passTo(g,'2B'));assert.match(g.notice,/线路附近/);assert.equal(g.pass?.phase,'prepare');assert.equal(g.ball.owner,'1B');steps(g,24);assert.equal(g.pass?.phase,'flight');assert.equal(g.metrics.playerThrows,1);assert.equal(passTo(g,'P'),false);
+});
