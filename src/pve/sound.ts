@@ -1,0 +1,3 @@
+let context:AudioContext|undefined;
+export function unlockSound(){try{context??=new AudioContext();void context.resume().catch(()=>{});}catch{/* Audio is optional. */}}
+export function cue(success=false){if(!context||context.state!=='running')return;const oscillator=context.createOscillator(),gain=context.createGain(),now=context.currentTime;oscillator.type='sine';oscillator.frequency.setValueAtTime(success?660:440,now);gain.gain.setValueAtTime(.035,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.12);oscillator.connect(gain);gain.connect(context.destination);oscillator.start(now);oscillator.stop(now+.13);}
