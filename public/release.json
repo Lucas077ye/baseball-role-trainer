@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0-beta.1",
-  "date": "2026-12-02",
+  "version": "0.2.0-beta.2",
+  "date": "2026-12-03",
   "product": "baseball-role-trainer",
-  "stage": "pve-eight-rounds-device-acceptance"
+  "stage": "landscape-single-screen"
 }

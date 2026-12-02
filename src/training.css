@@ -1,0 +1,50 @@
+/* The legacy drills use the same field-first shell as PVE. */
+.app.training-screen{position:fixed;inset:0;max-width:none;margin:0;padding:0;background:#10231c;overflow:hidden;touch-action:none}
+.app.training-screen .workspace{display:block;position:absolute;inset:0;height:100%;max-height:none;min-height:0;margin:0;padding:0}
+.app.training-screen .arena{position:absolute;inset:0;border:0;border-radius:0;height:100%;min-height:0;background:#10231c}
+.app.training-screen .arena-top,.app.training-screen .live-strip,.app.training-screen footer,.app.training-screen .legend{display:none}
+.app.training-screen .field-wrap{position:absolute;inset:0;min-height:0}
+.app.training-screen .you-label{display:none}
+.training-hud{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:4;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-size:12px}
+.training-hud>span{background:#10261fdf;padding:10px 12px;border-radius:9px;white-space:nowrap}
+.training-hud button{pointer-events:auto;background:#10261fdf;width:44px;padding:8px}
+.app.training-screen .stamina-hud{top:max(58px,calc(env(safe-area-inset-top) + 46px));bottom:auto;left:14px;width:108px;min-width:0;padding:0;border:0;background:none;font-size:10px}
+.app.training-screen .stamina-hud span{font-size:0}.app.training-screen .stamina-hud b{font-size:10px}.app.training-screen .stamina-hud small{display:none}
+.app.training-screen .camera{display:none}
+.app.training-screen.state-paused .camera{display:flex;top:90px;left:12px;right:auto;z-index:5;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.app.training-screen .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 32px));max-height:calc(100dvh - 170px);overflow:auto;display:flex;flex-direction:column;gap:16px;padding:22px;background:#132a22f5;border:1px solid #65846d;border-radius:16px;z-index:5;touch-action:pan-y;box-shadow:0 18px 60px #0005}
+.app.training-screen .panel-heading{order:0;padding:0}.app.training-screen .panel-heading h2{font-size:23px;margin:0}
+.app.training-screen .setup{order:1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.app.training-screen .setup select{font-size:12px;min-height:44px;padding:8px}
+.app.training-screen .training-start{order:2;min-height:48px}
+.app.training-screen .training-menu-links{order:4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px}.training-menu-links button{font-size:12px}
+.app.training-screen .history{order:5;margin:0;padding:12px 0 0}.app.training-screen .history summary{min-height:24px}
+.app.training-screen .panel>.goal,.app.training-screen .panel>.seed{display:none}
+.app.training-screen .commands,.app.training-screen .mobile-move,.app.training-screen .transport{display:none}
+.app.training-screen.state-paused .setup{display:none}
+.app.training-screen.state-paused .transport{display:flex;order:2;margin:0;padding:0;border:0;gap:8px}
+.app.training-screen.state-playing .panel{inset:0;transform:none;width:auto;height:auto;max-height:none;overflow:visible;border:0;background:none;box-shadow:none;padding:0;pointer-events:none}
+.app.training-screen.state-playing .panel>*{display:none}
+.app.training-screen.state-playing .commands{display:block;position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:190px;margin:0;padding:0;pointer-events:auto}
+.app.training-screen.state-playing .commands h3,.app.training-screen.state-playing .commands .hint,.app.training-screen.state-playing .control-banner,.app.training-screen.state-playing kbd{display:none}
+.app.training-screen.state-playing .button-grid{gap:7px;margin:0}
+.app.training-screen.state-playing .button-grid button{min-height:48px;padding:9px;font-size:13px;justify-content:center;background:#1b392eeb}
+.app.training-screen.state-playing .button-grid .pass-button{background:#e9c57d;color:#182e24;font-weight:700}
+.app.training-screen.state-playing .cancel{width:100%;margin-top:7px;min-height:44px;background:#173329df;font-size:12px}
+.app.training-screen.state-playing .receiver{font-size:0;margin-bottom:7px}
+.app.training-screen.state-playing .receiver select{font-size:12px;background:#173329df;min-height:44px}
+.app.training-screen.state-playing .mobile-move{display:block;position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));padding:0;pointer-events:auto}
+.app.training-screen .mobile-move p{display:none}
+.app.training-screen .joystick{width:96px;height:96px;background:#19372ad9}
+.app.training-screen.state-ended .panel,.app.training-screen.reviewing .panel{display:none}
+.app.training-screen .review-bar{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100% - 32px));max-height:calc(100dvh - 120px);overflow:auto;display:block;margin:0;padding:22px;background:#163125f5;touch-action:pan-y}
+.app.training-screen .review-content{margin-top:14px}
+.app.training-screen.reviewing .review-bar{top:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100% - 24px));max-height:34dvh;padding:12px}
+.app.training-screen.reviewing .review-bar>div:first-child,.app.training-screen.reviewing .review-content>details{display:none}
+.app.training-screen.reviewing .review-content{margin:0}.app.training-screen.reviewing .review-actions{margin:0 0 8px}
+.app.training-screen.reviewing .review-actions button{font-size:12px;padding:8px}
+.app.training-screen .modal-backdrop{touch-action:pan-y}
+@media(max-width:600px){.app.training-screen.state-playing .commands{width:168px;right:12px}.app.training-screen .joystick{width:88px;height:88px}.app.training-screen .panel{padding:18px;gap:14px}.app.training-screen .review-bar{padding:18px}.app.training-screen.reviewing .review-actions{gap:5px}.app.training-screen.reviewing .review-actions button{font-size:11px;min-height:44px}}
+.portrait-gate{position:fixed;inset:0;z-index:1000;background:#10231c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;touch-action:none}
+.portrait-gate>span{font-size:42px;color:#edc77f}.portrait-gate h2{font-size:24px}.portrait-gate p{font-size:13px;color:#bdcbb9}
+.orientation-blocked{visibility:hidden;pointer-events:none}
+.tutorial-resume{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);background:#efcb80;color:#163124;z-index:5}
