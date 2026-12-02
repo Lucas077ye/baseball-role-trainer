@@ -63,13 +63,13 @@ export function passTarget(g:State):Fielder|null{
 }
 export function throwBall(g:State,to:Fielder|null=passTarget(g),automatic=false){
  if(g.status!=='playing'||g.pass||!g.ball.owner||!to||to===g.ball.owner||(!automatic&&g.controlled!==g.ball.owner))return false;
- const from=g.ball.owner,point={...(to===baseFielder(targetBase(g))?bags[targetBase(g)]:body(g,to).p)};g.pass={from,to,point,start:{...body(g,from).p},phase:'prepare',age:0,duration:0,error:false};emit(g,from+' → '+to);return true;
+ const from=g.ball.owner,point={...(to===baseFielder(targetBase(g))?bags[targetBase(g)]:body(g,to).p)};g.pass={from,to,point,start:{...body(g,from).p},phase:'prepare',age:0,duration:0,error:g.scenario.family==='error'&&!g.errorUsed};if(g.pass.error)g.errorUsed=true;emit(g,from+' → '+to);return true;
 }
-function receive(g:State,id:Fielder){g.ball.owner=id;g.ball.stage='held';g.ball.z=0;g.ball.p={...body(g,id).p};g.handled=g.time;setControl(g,id);emit(g,id+' 接稳球');}
+function receive(g:State,id:Fielder){const fly=g.scenario.family==='fly'&&!g.ball.bounced&&g.ball.stage==='batted';g.ball.owner=id;g.ball.stage='held';g.ball.z=0;g.ball.p={...body(g,id).p};g.handled=g.time;setControl(g,id);emit(g,id+' 接稳球');if(fly){g.caught=true;g.outs=Math.min(3,g.outs+1);g.runner.retouch=true;g.runner.retouched=Math.abs(g.runner.progress-g.scenario.runnerStart)*BAG<=.55;emit(g,'接杀：离垒跑者须先回垒','rule');if(g.outs>=3)finish(g,'第三出局 · 接杀',g.scenario.side==='defend','接杀形成第三出局，半局结束。');}}
 export function finish(g:State,outcome:string,success:boolean,reason:string){g.status='ended';g.outcome=outcome;g.success=success;g.reason=reason;g.axis={x:0,y:0};g.destination=null;g.pass=null;emit(g,outcome,'result');remember(g);}
 function run(g:State){
  const r=g.runner;r.cooldown=Math.max(0,r.cooldown-STEP);if(r.turnLeft>0){r.turnLeft=Math.max(0,r.turnLeft-STEP);if(!r.turnLeft)r.direction=r.turnTo;return;}
- if(g.scenario.side==='defend'){if(g.scenario.family==='ground')r.goal=1;else{const next=Math.min(4,Math.floor(r.progress+1e-6)+1);const danger=g.ball.owner?distance(body(g,g.ball.owner).p,bags[next])/20+.45:3;const running=(next-r.progress)*BAG/6;if(r.goal===null||r.progress>=r.goal-1e-5)r.goal=next<=2||danger>running+.7?next:Math.floor(r.progress);}}
+ if(g.scenario.side==='defend'){if(g.scenario.family==='ground')r.goal=1;else if(r.retouch&&!r.retouched)r.goal=g.scenario.runnerStart;else if(g.scenario.family==='fly'&&!g.caught&&!g.ball.bounced&&g.outs<2)r.goal=1.35;else{const next=Math.min(4,Math.floor(r.progress+1e-6)+1);const danger=g.ball.owner?distance(body(g,g.ball.owner).p,bags[next])/20+.45:3;const running=(next-r.progress)*BAG/6;if(r.goal===null||r.progress>=r.goal-1e-5)r.goal=next<=2||danger>running+.7?next:Math.floor(r.progress);}}
  let sign=0;if(g.controlled==='R'&&Math.hypot(g.axis.x,g.axis.y)>.01){const i=Math.min(3,Math.floor(r.progress)),u=unit(sub(bags[i+1],bags[i])),dot=u.x*g.axis.x+u.y*g.axis.y;sign=Math.abs(dot)>.2?Math.sign(dot):0;r.goal=null;}
  else if(r.goal!==null&&Math.abs(r.goal-r.progress)>1e-5)sign=Math.sign(r.goal-r.progress);
  if(sign&&r.direction&&sign!==r.direction&&!r.slide){r.turnLeft=.32+.28*(1-r.stamina/100);r.turnTo=sign;r.stamina=Math.max(0,r.stamina-18);r.turns++;emit(g,'跑者转身');return;}
@@ -79,7 +79,7 @@ function run(g:State){
 function ballStep(g:State){const b=g.ball;
  if(g.pass){const p=g.pass;p.age+=STEP;
   if(p.phase==='prepare'){b.p={...body(g,p.from).p};if(p.age>=.45){p.phase='flight';p.age=0;p.start={...body(g,p.from).p};const d=distance(p.start,p.point);p.duration=(d+.025*Math.max(0,d-35)**2)/20;b.owner=null;b.stage='throw';g.throws++;}}
-  if(p.phase==='flight'){const t=Math.min(1,p.age/Math.max(STEP,p.duration));b.p=add(p.start,mul(sub(p.point,p.start),t));b.z=.8+Math.sin(t*Math.PI)*1.2;if(t>=1){g.pass=null;if(distance(body(g,p.to).p,p.point)<=1.7)receive(g,p.to);else{b.stage='ground';b.z=0;b.v=mul(unit(sub(p.point,p.start)),4);b.bounced=true;g.primary=choosePrimary(g);setControl(g,g.primary);emit(g,'漏传，继续追球');}}}return;
+  if(p.phase==='flight'){const t=Math.min(1,p.age/Math.max(STEP,p.duration));const destination=p.error?add(p.point,{x:6,y:2}):p.point;b.p=add(p.start,mul(sub(destination,p.start),t));b.z=.8+Math.sin(t*Math.PI)*1.2;if(t>=1){g.pass=null;if(distance(body(g,p.to).p,b.p)<=1.7)receive(g,p.to);else{b.stage='ground';b.z=0;b.v=mul(unit(sub(p.point,p.start)),4);b.bounced=true;g.primary=choosePrimary(g);setControl(g,g.primary);emit(g,'漏传，继续追球');}}}return;
  }
  if(b.owner){b.p={...body(g,b.owner).p};return;}
  const next=prediction(g,STEP);b.age+=STEP;b.p=next.p;b.z=next.z;
@@ -98,7 +98,7 @@ export function tick(g:State){
   else if(a.id===g.controlled){if(Math.hypot(g.axis.x,g.axis.y)>.01)a.p=clamp(add(a.p,mul(g.axis,speed*STEP)));else if(g.destination)a.p=move(a.p,g.destination,speed*STEP);}
   else a.p=move(a.p,a.target,speed*STEP);
  }
- run(g);ballStep(g);adjudicate(g,previousRunner,previousOwner,previousFielders);
+ run(g);ballStep(g);if((g as State).status==='ended')return;adjudicate(g,previousRunner,previousOwner,previousFielders);
  if((g as State).status==='ended')return;
  if(g.time>=45)finish(g,'局面结束',false,'45秒内未完成处理');
  if(g.tick%5===0&&g.status==='playing')remember(g);
@@ -108,8 +108,11 @@ function out(g:State,title:string,reason:string){g.outs=Math.min(3,g.outs+1);fin
 function adjudicate(g:State,previousRunner:V,previousOwner:Fielder|null,previousFielders:Map<Fielder,V>){
  const r=g.runner,runner=runnerPoint(r.progress),epsilon=.55/BAG;
  if(g.scenario.family==='ground'&&r.progress>=1-epsilon){finish(g,'安全上一垒',g.scenario.side==='attack','跑者先到达一垒接触范围。');return;}
+ if(r.retouch&&!r.retouched&&Math.abs(r.progress-g.scenario.runnerStart)<=epsilon){r.retouched=true;emit(g,'已完成回垒，可再进垒','rule');}
  const owner=g.ball.owner;if(!owner)return;const f=body(g,owner);
  if(g.scenario.family==='ground'&&r.progress<1-epsilon&&distance(f.p,bags[1])<=1.05){out(g,'一垒封杀','守备持球先触及一垒，打者跑者尚未到垒。');return;}
+ if(g.scenario.family==='fly'&&r.retouch&&!r.retouched&&distance(f.p,bags[g.scenario.runnerStart])<=1.05){out(g,'回垒申诉出局','接杀后尚未回垒，守备持球触原垒完成训练中的自动申诉。');return;}
+ if(g.scenario.family==='fly'&&g.ball.bounced&&!g.caught&&r.progress<2-epsilon&&distance(f.p,bags[2])<=1.05){out(g,'二垒封杀','高飞球未接杀，后方打者跑者使一垒跑者必须进二垒。');return;}
  const onBase=Math.abs(r.progress-Math.round(r.progress))<=epsilon&&r.progress>0;
  if(!onBase){const before=previousOwner===owner?sub(previousFielders.get(owner)!,previousRunner):sub(f.p,runner),after=sub(f.p,runner),d=sub(after,before),den=d.x*d.x+d.y*d.y,t=den?Math.max(0,Math.min(1,-(before.x*d.x+before.y*d.y)/den)):0;if(Math.hypot(...Object.values(add(before,mul(d,t))))<=.7)out(g,'跑者被触杀','持球守备接触到未在垒包上的跑者。');}
 }
