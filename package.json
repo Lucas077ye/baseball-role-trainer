@@ -1,6 +1,6 @@
 {
   "name": "baseball-role-trainer",
-  "version": "0.3.0-alpha.5",
+  "version": "0.4.0-preview.1",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.11.0",
@@ -8,22 +8,25 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "npm run test:legacy && npm run test:pve && npm run test:duel",
+    "test": "npm run test:legacy && npm run test:pve && npm run test:duel && npm run test:3d",
     "test:legacy": "esbuild tests/engine.test.ts --bundle --platform=node --format=cjs --outfile=tests/.engine.cjs && node tests/.engine.cjs",
     "test:pve": "esbuild tests/pve.test.ts --bundle --platform=node --format=cjs --outfile=tests/.pve.cjs && node tests/.pve.cjs",
     "test:balance": "esbuild tests/pve-balance.ts --bundle --platform=node --format=cjs --outfile=tests/.balance.cjs && node tests/.balance.cjs",
-    "test:duel": "esbuild tests/duel.test.ts --bundle --platform=node --format=cjs --outfile=tests/.duel.cjs && node tests/.duel.cjs"
+    "test:duel": "esbuild tests/duel.test.ts --bundle --platform=node --format=cjs --outfile=tests/.duel.cjs && node tests/.duel.cjs",
+    "test:3d": "esbuild tests/preview3d.test.ts --bundle --platform=node --format=cjs --outfile=tests/.preview3d.cjs && node tests/.preview3d.cjs"
   },
   "dependencies": {
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "0.180.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "0.21.5",
     "typescript": "~5.6.3",
-    "vite": "^5.4.11",
-    "esbuild": "0.21.5"
+    "vite": "^5.4.11"
   }
 }

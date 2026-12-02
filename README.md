@@ -1,6 +1,6 @@
 # 九局 · 角色训练场
 
-独立的单人棒球训练游戏，React + TypeScript + Vite。当前版本 **0.3.0-alpha.5**。
+独立的单人棒球训练游戏，React + TypeScript + Vite。当前版本 **0.4.0-preview.1**。
 
 [打开游戏](https://lucas077ye.github.io/baseball-role-trainer/) · [PVE随机挑战](https://lucas077ye.github.io/baseball-role-trainer/?mode=pve) · [三步教学](https://lucas077ye.github.io/baseball-role-trainer/?mode=learn)
 
@@ -29,3 +29,7 @@ Node22 / pnpm10.11.0。运行 pnpm install --frozen-lockfile、pnpm test、pnpm 
 当前为单跑者实时训练，未覆盖所有棒球局面，不是完整九局比赛。未实现PVP、投打操作、完整规则裁判、离线缓存或云同步。数值为未校准训练预设。导入记录仅回放及重新挑战，不恢复进行中的局面。浏览器视口检查不能替代苹果/安卓真实触控验收。
 
 [原战术板](https://lucas077ye.github.io/baseball-defense-trainer/)独立保留，本项目不改动其代码或浏览器存档。
+
+## 三维动作样板（前三轮待用户验收）
+
+[进入独立三维预览](https://lucas077ye.github.io/baseball-role-trainer/?mode=3d)：真实三维奶蛙/小龙、投球与挥棒、五镜头、慢放、拖动时间与步进。当前为固定动作样板，不是三维比赛。原二维投打仍可访问。详见 [3D_PREVIEW.md](docs/3D_PREVIEW.md)。

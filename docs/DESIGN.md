@@ -1,3 +1,5 @@
+> 独立三维动作样板前三轮以 [3D_PREVIEW.md](3D_PREVIEW.md) 为准，原玩法保留。
+
 > 新增手机投打练习场以 [DUEL.md](DUEL.md) 为准；原专项/PVE继续保留。
 
 > 当前新增 PVE 以 [PVE.md](PVE.md) 为准，八轮进度见 [PVE_ACCEPTANCE.md](PVE_ACCEPTANCE.md)。下文保留为原专项训练的规范与历史进度。

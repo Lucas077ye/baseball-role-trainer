@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {MascotRig} from '../src/preview3d/rig';
+import {pitch,batting,ballPosition,contactPoint,track,RELEASE,CONTACT,DURATION} from '../src/preview3d/motion';
+const near=(a:T.Vector3,b:T.Vector3,tol=1e-8)=>assert.ok(a.distanceTo(b)<tol,`${a.toArray()} != ${b.toArray()}`);
+test('3D 释放点等于投球手；击球点等于球棒甜区',()=>{near(ballPosition(RELEASE),pitch(RELEASE).hand);near(ballPosition(CONTACT),contactPoint());const b=batting(CONTACT);near(contactPoint(),b.grip.clone().addScaledVector(b.axis,.76));});
+test('3D 投球手与握棒轨迹关键帧速度连续且接触时不停止',()=>{const h=1e-5;for(const [fn,t] of [[(t:number)=>pitch(t).hand,RELEASE],[(t:number)=>batting(t).grip,CONTACT]] as const){const c=fn(t),l=c.clone().sub(fn(t-h)).divideScalar(h),r=fn(t+h).sub(c).divideScalar(h);assert.ok(l.distanceTo(r)<.02);assert.ok(l.length()>.05);}});
+test('3D 两队共用相同关节结构',()=>{const a=new MascotRig(false),b=new MascotRig(true);const names=(r:MascotRig)=>{const out:string[]=[];r.root.traverse(o=>{if(o instanceof T.Bone)out.push(o.name);});return out;};assert.deepEqual(names(a),names(b));assert.equal(names(a).length,7);});
+test('3D 完整时段手脚可达，双手不脱把，不拉长四肢',()=>{const p=new MascotRig(true),b=new MascotRig(false);p.root.position.z=-8;b.root.position.x=-1.15;b.root.rotation.y=Math.PI/2;
+ for(let i=0;i<=720;i++){const t=i*.005,a=pitch(t),c=batting(t);p.pose(a.body,a.turn);p.limb(0,a.glove,new T.Vector3(-1,0,0));p.limb(1,a.hand,new T.Vector3(1,0,0));p.limb(2,a.leftFoot,new T.Vector3(0,0,1));p.limb(3,a.rightFoot,new T.Vector3(0,0,1));b.pose(c.body,c.turn);b.limb(0,c.grip,new T.Vector3(-1,0,0));b.limb(1,c.grip.clone().addScaledVector(c.axis,.12),new T.Vector3(1,0,0));b.limb(2,c.leftFoot,new T.Vector3(0,0,1));b.limb(3,c.rightFoot,new T.Vector3(0,0,1));assert.ok(p.maxError<1e-8&&b.maxError<1e-8);b.root.updateMatrixWorld(true);near(b.hands[0].getWorldPosition(new T.Vector3()),c.grip);near(b.hands[1].getWorldPosition(new T.Vector3()),c.grip.clone().addScaledVector(c.axis,.12));for(const r of [p,b])for(const [k,segments] of r.segments.entries())for(const m of segments)assert.ok(Math.abs(m.scale.y-(k<2?.47:.41))<1e-8);}
+});
+test('3D 跨步落地后前脚固定，支撑脚不滑行',()=>{for(let t=1.13;t<=DURATION;t+=.01){near(pitch(t).leftFoot,pitch(1.12).leftFoot);near(pitch(t).rightFoot,pitch(0).rightFoot);}for(let t=1.96;t<=DURATION;t+=.01)near(batting(t).leftFoot,batting(1.96).leftFoot);});
+test('3D 时间采样确定，倒拖和慢放不改变同一时刻姿态',()=>{const samples=[0,.4,1.2,2,2.2,2.7,3.6];const values=samples.map(t=>JSON.stringify({p:pitch(t),b:batting(t),ball:ballPosition(t)}));for(let i=samples.length-1;i>=0;i--)assert.equal(JSON.stringify({p:pitch(samples[i]),b:batting(samples[i]),ball:ballPosition(samples[i])}),values[i]);});
+test('3D 全时段数值有限，棒轴单位化、球连续',()=>{let previous=ballPosition(0);for(let t=0;t<=DURATION;t+=.001){const b=batting(t),ball=ballPosition(t);assert.ok(Math.abs(b.axis.length()-1)<1e-10);assert.ok(ball.toArray().every(Number.isFinite));assert.ok(ball.distanceTo(previous)<.02);previous=ball;}});
+test('3D 轨迹前后端固定，收势稳定',()=>{near(track(-1,[[0,[0,1,2]],[1,[2,3,4]]]),new T.Vector3(0,1,2));near(batting(4).grip,batting(DURATION).grip);near(pitch(4).hand,pitch(DURATION).hand);});
