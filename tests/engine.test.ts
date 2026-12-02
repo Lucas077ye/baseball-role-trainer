@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DT,actor,athletic,bases,cancel,createGame,distance,drills,lane,parseRecord,passTo,pause,plan,record,requestBall,runTo,setAxis,setDestination,start,tick,type Drill,type Role} from '../src/engine';
+import {directionTarget,directionalPass,setFacing,switchNearest,DT,actor,athletic,bases,cancel,createGame,distance,drills,lane,parseRecord,passTo,pause,plan,record,requestBall,runTo,setAxis,setDestination,start,tick,type Drill,type Role} from '../src/engine';
 function steps(g:ReturnType<typeof createGame>,n:number){for(let i=0;i<n;i++)tick(g);return g;}
 
 test('随机局面可重复，同种子相同、不同种子不同',()=>{
@@ -92,3 +92,22 @@ test('夹杀漏传自由球有人继续追球，玩家补位不被自动代跑',
  const g=createGame('rundown','1B');start(g);const p={...actor(g,'1B').p};actor(g,'1B').rotation={exit:{x:p.x-3,y:p.y-3},end:{x:p.x+2,y:p.y-4},phase:'exit'};steps(g,5);assert.deepEqual(actor(g,'1B').p,p);
  g.ball.owner=null;g.ball.stage='ground';g.ball.p={x:8,y:25};g.ball.end={...g.ball.p};g.ball.groundSpeed=0;plan(g);assert.ok(g.actors.some(a=>a.task==='捡回漏传球'));
 });
+
+test('防守随球权切人：出手前保持1B，出手后接管2B并清空旧移动',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);setAxis(g,{x:-1,y:1});setFacing(g,{x:-1,y:1});assert.equal(directionTarget(g),'2B');assert.ok(directionalPass(g));assert.equal(g.role,'1B');steps(g,10);assert.equal(g.role,'1B');steps(g,14);assert.equal(g.role,'2B');assert.deepEqual(g.axis,{x:0,y:0});assert.equal(g.intent,null);assert.ok(actor(g,'1B').rotation);const p={...actor(g,'1B').p};steps(g,5);assert.ok(distance(p,actor(g,'1B').p)>0);assert.equal(g.controlRevision,1);
+});
+test('方向传球优先角度，出手准备中不会因瞄准改变锁定对象',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);actor(g,'1B').p={x:0,y:10};actor(g,'2B').p={x:0,y:30};actor(g,'P').p={x:2,y:14};setFacing(g,{x:0,y:1});assert.equal(directionTarget(g),'2B');assert.ok(directionalPass(g));setFacing(g,{x:1,y:0});assert.equal(g.pass?.to,'2B');assert.equal(directionTarget(g),'2B');
+});
+test('朝向无队友不乱传，跑者保持固定且旧训练接口仍可用',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);actor(g,'1B').p={x:80,y:80};setFacing(g,{x:1,y:1});assert.equal(directionTarget(g),null);assert.equal(directionalPass(g),false);assert.equal(g.pass,null);
+ const r=createGame('rundown','R',42,true);assert.equal(r.teamControl,false);start(r);steps(r,30);assert.equal(r.role,'R');
+});
+test('接球后控制权持续有效，回放逐帧记录当前角色且拒绝非法角色',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);setFacing(g,{x:-1,y:1});directionalPass(g);for(let i=0;i<100&&g.ball.owner!=='2B';i++)tick(g);assert.equal(g.role,'2B');assert.equal(g.ball.owner,'2B');const r=record(g);assert.equal(r.role,'1B');assert.ok(r.frames.some(f=>f.controlled==='2B'));assert.deepEqual(parseRecord(JSON.stringify(r)),r);(r.frames[0] as any).controlled='bad';assert.throws(()=>parseRecord(JSON.stringify(r)));
+});
+test('自由球手动切换清空输入，持球或飞行时不能切给无关队员',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);switchNearest(g,true);assert.equal(g.role,'1B');g.ball.owner=null;g.ball.stage='ground';setAxis(g,{x:1,y:0});switchNearest(g,true);assert.notEqual(g.role,'1B');assert.deepEqual(g.axis,{x:0,y:0});
+});
+
+test('传球途中接球人占据前位，另一队员保留后方保护',()=>{const g=createGame('rundown','1B',42,true);start(g);assert.ok(directionalPass(g));steps(g,26);assert.equal(g.role,'2B');assert.ok(distance(actor(g,'SS').target,g.pass!.point)>3);});

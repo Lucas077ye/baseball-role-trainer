@@ -10,3 +10,5 @@
 @media(max-width:700px){.arena{height:58svh;min-height:390px}.arena-top{padding:10px 12px 4px}.camera{top:5px;right:6px;gap:4px}.camera button{padding:6px;min-width:38px;font-size:10px}.workspace{gap:8px}.field-wrap{min-height:260px}}
 
 .demo{width:min(660px,100%);max-width:660px}.demo svg{display:block;width:100%;margin:16px 0}.demo h3{margin:12px 0 6px}.demo .review-actions .primary{width:auto;margin:0}.demo>a{font-size:11px}
+
+.control-banner{background:#203e32;border:1px solid #658c75;border-radius:8px;padding:12px;font-size:13px;line-height:1.6}.pass-button{touch-action:none;user-select:none}.control-banner b{color:#ffe1a3}
