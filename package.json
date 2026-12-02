@@ -1,6 +1,6 @@
 {
   "name": "baseball-role-trainer",
-  "version": "0.2.0-beta.2",
+  "version": "0.3.0-alpha.1",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.11.0",
@@ -8,10 +8,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "npm run test:legacy && npm run test:pve",
+    "test": "npm run test:legacy && npm run test:pve && npm run test:duel",
     "test:legacy": "esbuild tests/engine.test.ts --bundle --platform=node --format=cjs --outfile=tests/.engine.cjs && node tests/.engine.cjs",
     "test:pve": "esbuild tests/pve.test.ts --bundle --platform=node --format=cjs --outfile=tests/.pve.cjs && node tests/.pve.cjs",
-    "test:balance": "esbuild tests/pve-balance.ts --bundle --platform=node --format=cjs --outfile=tests/.balance.cjs && node tests/.balance.cjs"
+    "test:balance": "esbuild tests/pve-balance.ts --bundle --platform=node --format=cjs --outfile=tests/.balance.cjs && node tests/.balance.cjs",
+    "test:duel": "esbuild tests/duel.test.ts --bundle --platform=node --format=cjs --outfile=tests/.duel.cjs && node tests/.duel.cjs"
   },
   "dependencies": {
     "react": "^18.3.1",

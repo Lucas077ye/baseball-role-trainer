@@ -1,12 +1,16 @@
 # 九局 · 角色训练场
 
-独立的单人棒球训练游戏，React + TypeScript + Vite。当前版本 **0.2.0-beta.2**。
+独立的单人棒球训练游戏，React + TypeScript + Vite。当前版本 **0.3.0-alpha.1**。
 
 [打开游戏](https://lucas077ye.github.io/baseball-role-trainer/) · [PVE随机挑战](https://lucas077ye.github.io/baseball-role-trainer/?mode=pve) · [三步教学](https://lucas077ye.github.io/baseball-role-trainer/?mode=learn)
 
 PVE选择进攻或防守，应对内野地滚球、外野安打、高飞球、偏传续接。防守接稳后自动切换控制，进攻控制指定跑者。游戏中只保留球场、必要状态与操作；结束后再看复盘。原夹杀等专项训练仍在入口保留。
 
-## 操作
+## 新增投打练习
+
+[进入手机投打练习场](https://lucas077ye.github.io/baseball-role-trainer/?mode=duel)：普通/精准打击、三种球种选点与时机投球、逐球反馈。手机横屏触控，尚未衔接跑垒守备。详见 [本轮规范](docs/DUEL.md)。
+
+## 原训练操作
 
 - WASD/方向键、点击球场、手机摇杆移动。
 - 防守：轻点传球使用推荐接应；拖动传球按钮或鼠标朝向后按E定向传球。Q切换自由球处理者。

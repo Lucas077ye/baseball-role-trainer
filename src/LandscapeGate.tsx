@@ -4,7 +4,7 @@ export const phonePortrait=()=>window.matchMedia(query).matches;
 export default function LandscapeGate({children}:{children:ReactNode}){
  const [blocked,setBlocked]=useState(false),content=useRef<HTMLDivElement>(null);
  useEffect(()=>{const media=window.matchMedia(query);let previous=false;
-  const update=()=>{const active=!!content.current?.querySelector('.state-playing,.state-paused,.pve-game');const next=media.matches&&active;setBlocked(next);if(next&&!previous)window.dispatchEvent(new Event('blur'));previous=next;};
+  const update=()=>{const active=!!content.current?.querySelector('.state-playing,.state-paused,.pve-game,.duel-game');const next=media.matches&&active;setBlocked(next);if(next&&!previous)window.dispatchEvent(new Event('blur'));previous=next;};
   const keys=(event:KeyboardEvent)=>{if(previous){event.preventDefault();event.stopImmediatePropagation();}};
   const observer=new MutationObserver(update);if(content.current)observer.observe(content.current,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   media.addEventListener('change',update);window.addEventListener('keydown',keys,true);update();
