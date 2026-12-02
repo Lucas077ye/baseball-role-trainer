@@ -15,8 +15,8 @@ export type Actor={id:Role;p:V;target:V;task:string;speed:number;rotation?:{exit
 export type Ball={p:V;z:number;owner:Role|null;stage:'held'|'loft'|'ground'|'throw';start:V;end:V;age:number;duration:number;groundSpeed:number};
 export type Pass={from:Role;to:Role;point:V;phase:'prepare'|'flight';age:number;duration:number;start:V};
 export type Log={t:number;text:string;kind:'info'|'decision'|'result'};
-export type Frame={controlled?:Role;t:number;actors:{id:Role;p:V}[];ball:V;z:number;owner:Role|null};
-export type Game={manualAim:boolean;aimTarget:Role|null;teamControl:boolean;initialRole:Role;controlRevision:number;facing:V;version:1;drill:Drill;role:Role;seed:number;tick:number;time:number;status:'ready'|'playing'|'paused'|'ended';actors:Actor[];ball:Ball;pass:Pass|null;intent:V|null;axis:V;runnerGoal:'first'|'second';runnerLeft:boolean;motion:null|{kind:'slide'|'dive';left:number;target:V};cooldown:number;handled:number;autoPassWait:number;notice:string;outcome:string;events:Log[];frames:Frame[];metrics:{throws:number;requests:number;accepted:number;travel:number;playerThrows:number};};
+export type Frame={stamina?:number;turning?:number;controlled?:Role;t:number;actors:{id:Role;p:V}[];ball:V;z:number;owner:Role|null};
+export type Game={runnerEnergy:{stamina:number;heading:number;turnLeft:number;turnTo:number;idle:number;turns:number};manualAim:boolean;aimTarget:Role|null;teamControl:boolean;initialRole:Role;controlRevision:number;facing:V;version:1;drill:Drill;role:Role;seed:number;tick:number;time:number;status:'ready'|'playing'|'paused'|'ended';actors:Actor[];ball:Ball;pass:Pass|null;intent:V|null;axis:V;runnerGoal:'first'|'second';runnerLeft:boolean;motion:null|{kind:'slide'|'dive';left:number;target:V};cooldown:number;handled:number;autoPassWait:number;notice:string;outcome:string;events:Log[];frames:Frame[];metrics:{throws:number;requests:number;accepted:number;travel:number;playerThrows:number};};
 export const add=(a:V,b:V):V=>({x:a.x+b.x,y:a.y+b.y});
 export const sub=(a:V,b:V):V=>({x:a.x-b.x,y:a.y-b.y});
 export const mul=(a:V,n:number):V=>({x:a.x*n,y:a.y*n});
@@ -30,14 +30,14 @@ function field(p:V):V {const q={x:Math.max(-82,Math.min(82,p.x)),y:Math.max(-6,M
 function random(seed:number){let x=seed>>>0;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};}
 function log(g:Game,text:string,kind:Log['kind']='info'){g.notice=text;g.events.push({t:g.time,text,kind});if(g.events.length>160)g.events.shift();}
 function end(g:Game,text:string){g.status='ended';g.outcome=text;g.pass=null;g.axis={x:0,y:0};g.intent=null;log(g,text,'result');snapshot(g);}
-function snapshot(g:Game){g.frames.push({controlled:g.role,t:g.time,actors:g.actors.map(a=>({id:a.id,p:{...a.p}})),ball:{...g.ball.p},z:g.ball.z,owner:g.ball.owner});if(g.frames.length>901)g.frames.shift();}
+function snapshot(g:Game){g.frames.push({stamina:g.runnerEnergy.stamina,turning:g.runnerEnergy.turnLeft,controlled:g.role,t:g.time,actors:g.actors.map(a=>({id:a.id,p:{...a.p}})),ball:{...g.ball.p},z:g.ball.z,owner:g.ball.owner});if(g.frames.length>901)g.frames.shift();}
 export function createGame(drill:Drill,role:Role,seed=20261202,teamControl=false):Game {
  if(!drills[drill]||!drills[drill].roles.includes(role)||!Number.isSafeInteger(seed))throw Error('训练或角色无效');
  const rnd=random(seed),offset=(rnd()-.5)*10;
  const initial:Record<Role,V>={P:{x:8,y:22},C:{x:0,y:-2},'1B':bases.first,'2B':add(bases.second,{x:1,y:-1}),'3B':bases.third,SS:add(bases.second,{x:-4,y:4}),LF:{x:-36,y:58},CF:{x:offset,y:66},RF:{x:35,y:58},R:move(bases.first,bases.second,5+rnd()*2)};
  if(drill!=='rundown'){initial.R={...bases.first};initial['2B']={x:12,y:36};initial.SS={...bases.second};}
  const landing={x:14+offset,y:65+rnd()*8};
- const g:Game={manualAim:false,aimTarget:null,teamControl:teamControl&&drill==='rundown'&&role!=='R',initialRole:role,controlRevision:0,facing:unit(sub(bases.second,bases.first)),version:1,drill,role,seed,tick:0,time:0,status:'ready',actors:([...positions,'R'] as Role[]).map(id=>({id,p:{...initial[id]},target:{...initial[id]},task:id==='R'?'观察球权':'守备准备',speed:id==='R'?6:5.6})),ball:{p:drill==='rundown'?{...initial['1B']}:{...landing},z:drill==='rundown'?0:8,owner:drill==='rundown'?'1B':null,stage:drill==='rundown'?'held':'loft',start:{...landing},end:landing,age:0,duration:2.2,groundSpeed:4},pass:null,intent:null,axis:{x:0,y:0},runnerGoal:'second',runnerLeft:drill==='rundown',motion:null,cooldown:0,handled:0,autoPassWait:0,notice:'选择好角色后，开始这一球。',outcome:'',events:[],frames:[],metrics:{throws:0,requests:0,accepted:0,travel:0,playerThrows:0}};
+ const g:Game={runnerEnergy:{stamina:100,heading:0,turnLeft:0,turnTo:0,idle:0,turns:0},manualAim:false,aimTarget:null,teamControl:teamControl&&drill==='rundown'&&role!=='R',initialRole:role,controlRevision:0,facing:unit(sub(bases.second,bases.first)),version:1,drill,role,seed,tick:0,time:0,status:'ready',actors:([...positions,'R'] as Role[]).map(id=>({id,p:{...initial[id]},target:{...initial[id]},task:id==='R'?'观察球权':'守备准备',speed:id==='R'?6:5.6})),ball:{p:drill==='rundown'?{...initial['1B']}:{...landing},z:drill==='rundown'?0:8,owner:drill==='rundown'?'1B':null,stage:drill==='rundown'?'held':'loft',start:{...landing},end:landing,age:0,duration:2.2,groundSpeed:4},pass:null,intent:null,axis:{x:0,y:0},runnerGoal:'second',runnerLeft:drill==='rundown',motion:null,cooldown:0,handled:0,autoPassWait:0,notice:'选择好角色后，开始这一球。',outcome:'',events:[],frames:[],metrics:{throws:0,requests:0,accepted:0,travel:0,playerThrows:0}};
  if(g.teamControl)g.role='1B';plan(g);snapshot(g);return g;
 }
 export function start(g:Game){if(g.status==='ready'||g.status==='paused'){g.status='playing';log(g,'训练进行中；空格暂停。');}}
@@ -48,7 +48,9 @@ export function runTo(g:Game,base:'first'|'second'){if(g.role!=='R'||g.status!==
 export function athletic(g:Game,kind:'slide'|'dive'){
  if(g.status!=='playing'||g.role!=='R')return;
  const p=actor(g,'R').p,target=bases[g.runnerGoal],d=distance(p,target);
+ if(g.runnerEnergy.turnLeft>0||(g.runnerEnergy.heading!==0&&Math.sign(project(target)-project(p))!==g.runnerEnergy.heading)){log(g,'先完成转身，再使用滑垒或扑垒。');return;}
  if(g.motion||g.cooldown>0||d<1||d>5){log(g,'距离目标垒1–5米且动作恢复完成后，才可滑垒或扑垒。');return;}
+ g.runnerEnergy.stamina=Math.max(0,g.runnerEnergy.stamina-8);
  g.motion={kind,left:kind==='slide'?.75:.6,target:{...target}};g.intent=null;g.cooldown=2;log(g,kind==='slide'?'滑垒：短距离冲向垒包，期间无法转向。':'扑垒：朝目标扑出，结束后需恢复。','decision');
 }
 export function cancel(g:Game){if(g.pass?.from===g.role&&g.pass.phase==='prepare'){g.pass=null;actor(g,g.role).rotation=undefined;log(g,'已取消未出手传球。');}g.intent=null;g.axis={x:0,y:0};}
@@ -161,6 +163,7 @@ export function tick(g:Game){
  if(g.tick%5===1){plan(g);automaticPass(g);}
  const before=new Map(g.actors.map(a=>[a.id,{...a.p}]));
  for(const a of g.actors){
+  if(a.id==='R'){moveRunner(g,a);if(g.role==='R')g.metrics.travel+=distance(before.get('R')!,a.p);continue;}
   const preparing=g.pass?.phase==='prepare'&&g.pass.from===a.id;
   if(preparing&&(!g.teamControl||g.pass!.age>=.35))continue;
   const receiving=g.teamControl&&g.pass?.phase==='flight'&&g.pass.to===a.id;
@@ -168,11 +171,9 @@ export function tick(g:Game){
   const speed=a.speed*(preparing?.45:catchSet?.35:1);
   if(receiving){a.p=move(a.p,g.pass!.point,speed*DT);a.task=catchSet?'调整接球动作':'自动迎球';continue;}
   if(a.id===g.role){
-   if(g.motion){a.p=move(a.p,g.motion.target,(g.motion.kind==='slide'?6.5:7)*DT);g.motion.left-=DT;if(g.motion.left<=0){g.motion=null;g.intent=null;}}
-   else if(g.cooldown>1.1&&a.id==='R')continue;
-   else if(Math.hypot(g.axis.x,g.axis.y)>.01){a.p=add(a.p,mul(g.axis,speed*DT));if(a.id==='R')g.runnerGoal=(g.axis.x*(bases.second.x-bases.first.x)+g.axis.y*(bases.second.y-bases.first.y))>=0?'second':'first';}
+   if(Math.hypot(g.axis.x,g.axis.y)>.01)a.p=add(a.p,mul(g.axis,speed*DT));
    else if(g.intent)a.p=move(a.p,g.intent,speed*DT);
-   a.p=a.id==='R'?lane(a.p):field(a.p);g.metrics.travel+=distance(before.get(a.id)!,a.p);
+   a.p=field(a.p);g.metrics.travel+=distance(before.get(a.id)!,a.p);
   }else a.p=move(a.p,a.target,speed*DT);
  }
  const pass=g.pass;
@@ -211,6 +212,7 @@ export function tick(g:Game){
 }
 export function feedback(g:Game):string[]{
  const notes=[g.role==='R'?'观察回传方向，比较继续前进与及时返垒。':'先到有效位置再要球，接球后优先缩短交球距离。'];
+ notes.push(`跑者急转身 ${g.runnerEnergy.turns} 次，剩余体力 ${Math.round(g.runnerEnergy.stamina)}%。`);
  if(g.metrics.requests)notes.push(`要球 ${g.metrics.requests} 次，队友响应 ${g.metrics.accepted} 次；未响应时检查距离和线路。`);
  notes.push(`全队传球 ${g.metrics.throws} 次，你完成传球安排 ${g.metrics.playerThrows} 次。`);
  if(g.metrics.throws>4)notes.push('交球次数偏多：尝试更靠近跑者再传球，减少往返。');
@@ -224,7 +226,7 @@ export function parseRecord(text:string):Saved{
  if(r.version!==1||!drills[r.drill as Drill]||!drills[r.drill as Drill].roles.includes(r.role)||!Number.isSafeInteger(r.seed)||typeof r.outcome!=='string'||!Number.isFinite(r.time)||r.time<0||r.time>46||!Array.isArray(r.frames)||r.frames.length===0||r.frames.length>901||!Array.isArray(r.events)||r.events.length>160||!Array.isArray(r.feedback)||r.feedback.some((s:unknown)=>typeof s!=='string'))throw Error('不支持或损坏的训练记录');
  const finitePoint=(p:V)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.x)<=200&&Math.abs(p.y)<=200;
  let previous=-1;
- for(const f of r.frames){if((f.controlled!==undefined&&![...positions,'R'].includes(f.controlled))||!Number.isFinite(f.t)||f.t<previous||f.t>46||!finitePoint(f.ball)||!Number.isFinite(f.z)||f.z<0||f.z>30||!Array.isArray(f.actors)||f.actors.length!==10||new Set(f.actors.map((a:Actor)=>a.id)).size!==10||f.actors.some((a:Actor)=>![...positions,'R'].includes(a.id)||!finitePoint(a.p))||(f.owner!==null&&!positions.includes(f.owner)))throw Error('回放数据损坏');previous=f.t;}
+ for(const f of r.frames){if((f.stamina!==undefined&&(!Number.isFinite(f.stamina)||f.stamina<0||f.stamina>100))||(f.turning!==undefined&&(!Number.isFinite(f.turning)||f.turning<0||f.turning>1))||(f.controlled!==undefined&&![...positions,'R'].includes(f.controlled))||!Number.isFinite(f.t)||f.t<previous||f.t>46||!finitePoint(f.ball)||!Number.isFinite(f.z)||f.z<0||f.z>30||!Array.isArray(f.actors)||f.actors.length!==10||new Set(f.actors.map((a:Actor)=>a.id)).size!==10||f.actors.some((a:Actor)=>![...positions,'R'].includes(a.id)||!finitePoint(a.p))||(f.owner!==null&&!positions.includes(f.owner)))throw Error('回放数据损坏');previous=f.t;}
  for(const e of r.events)if(!Number.isFinite(e.t)||e.t<0||e.t>46||typeof e.text!=='string'||e.text.length>1000||!['info','decision','result'].includes(e.kind))throw Error('事件数据损坏');
  return r;
 }
@@ -254,3 +256,30 @@ export function directionTarget(g:Game):Role|null{
  g.aimTarget=best?.id??null;return g.aimTarget;
 }
 export function directionalPass(g:Game){const target=directionTarget(g);if(!target){log(g,'朝向范围内没有队友，请调整方向。');return false;}return passTo(g,target);}
+
+// Shared by player and CPU runners; gameplay presets, not measured physiology.
+function runnerSpeedFactor(stamina:number){return .65+.35*Math.min(1,stamina/35);}
+function moveRunner(g:Game,a:Actor){
+ const e=g.runnerEnergy,p={...a.p};
+ if(e.turnLeft>0){e.turnLeft=Math.max(0,e.turnLeft-DT);if(e.turnLeft===0)e.heading=e.turnTo;return;}
+ let destination:V|null=null;
+ if(g.role==='R'){
+  if(g.motion)destination=g.motion.target;
+  else if(g.cooldown<=1.1){if(Math.hypot(g.axis.x,g.axis.y)>.01)destination=lane(add(a.p,mul(g.axis,2)));else destination=g.intent;}
+ }else destination=a.target;
+ const desired=destination?sub(destination,a.p):{x:0,y:0};
+ const along=desired.x*(-Math.SQRT1_2)+desired.y*Math.SQRT1_2;
+ const direction=Math.abs(along)>.02?Math.sign(along):0;
+ if(direction&&e.heading&&direction!==e.heading&&!g.motion&&a.speed>0){
+  e.turnLeft=.32+.28*(1-e.stamina/100);e.turnTo=direction;e.stamina=Math.max(0,e.stamina-18);e.turns++;e.idle=0;
+  log(g,'跑者急转身：停步调整，体力 −18。','decision');return;
+ }
+ if(direction){e.heading=direction;g.runnerGoal=direction>0?'second':'first';}
+ if(destination&&distance(a.p,destination)>.001){
+  const baseSpeed=g.motion?(g.motion.kind==='slide'?6.5:7):a.speed;
+  a.p=lane(move(a.p,destination,baseSpeed*runnerSpeedFactor(e.stamina)*DT));
+ }
+ if(g.motion){g.motion.left-=DT;if(g.motion.left<=0){g.motion=null;g.intent=null;}}
+ if(distance(p,a.p)>.00001){e.stamina=Math.max(0,e.stamina-2*DT);e.idle=0;}
+ else{e.idle+=DT;if(e.idle>=1)e.stamina=Math.min(100,e.stamina+6*DT);}
+}

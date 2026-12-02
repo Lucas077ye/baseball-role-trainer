@@ -122,3 +122,21 @@ test('手动瞄准不被移动覆盖，微小晃动保持目标，可恢复推�
 });
 
 test('接球动作只短暂减速，不冻结整段飞行',()=>{const g=createGame('rundown','1B',42,true);start(g);g.ball.owner=null;g.ball.stage='throw';g.pass={from:'1B',to:'2B',point:{...bases.second},phase:'flight',age:.85,duration:1,start:{...bases.first}};const a=actor(g,'2B');a.p={x:.6,y:bases.second.y};const before={...a.p};tick(g);assert.ok(Math.abs(distance(before,a.p)-a.speed*.35*DT)<1e-8);assert.equal(a.task,'调整接球动作');});
+
+function staminaScene(ai=false){const g=createGame('rundown',ai?'SS':'R');g.ball.owner=null;g.ball.stage='ground';g.ball.p={x:-70,y:70};g.ball.end={...g.ball.p};g.ball.groundSpeed=0;for(const a of g.actors)if(a.id!=='R')a.speed=0;actor(g,'R').p={x:bases.first.x/2,y:(bases.first.y+bases.second.y)/2};start(g);return g;}
+test('首次起跑不扣转身体力，反向需停步且只扣一次18点',()=>{
+ const g=staminaScene();runTo(g,'second');steps(g,10);assert.equal(g.runnerEnergy.turns,0);const energy=g.runnerEnergy.stamina,p={...actor(g,'R').p};runTo(g,'first');tick(g);assert.deepEqual(actor(g,'R').p,p);assert.equal(g.runnerEnergy.turns,1);assert.ok(Math.abs(g.runnerEnergy.stamina-(energy-18))<1e-8);const duration=g.runnerEnergy.turnLeft;
+ for(let i=0;i<5;i++){runTo(g,'first');tick(g);}assert.ok(g.runnerEnergy.turnLeft<duration);assert.equal(g.runnerEnergy.turns,1);assert.deepEqual(actor(g,'R').p,p);steps(g,30);assert.ok(actor(g,'R').p.x>p.x);
+});
+test('低体力仍可移动但更慢，低体力急转身更久',()=>{
+ const fresh=staminaScene(),tired=staminaScene();tired.runnerEnergy.stamina=0;runTo(fresh,'second');runTo(tired,'second');const p={...actor(fresh,'R').p};steps(fresh,10);steps(tired,10);assert.ok(distance(p,actor(tired,'R').p)>0);assert.ok(distance(p,actor(tired,'R').p)<distance(p,actor(fresh,'R').p));runTo(fresh,'first');runTo(tired,'first');tick(fresh);tick(tired);assert.ok(tired.runnerEnergy.turnLeft>fresh.runnerEnergy.turnLeft);assert.equal(tired.runnerEnergy.stamina,0);
+});
+test('玩家与电脑采用同一转身规则，暂停不恢复体力也不完成转身',()=>{
+ const a=staminaScene(),b=staminaScene(true);a.runnerEnergy.heading=-1;b.runnerEnergy.heading=-1;runTo(a,'second');tick(a);tick(b);assert.deepEqual(a.runnerEnergy,b.runnerEnergy);pause(a);const before=structuredClone(a);steps(a,100);assert.deepEqual(a,before);
+});
+test('静止满一秒才恢复，新局回满，转身期间不能用滑扑绕过',()=>{
+ const g=staminaScene();g.runnerEnergy.stamina=40;steps(g,20);assert.equal(g.runnerEnergy.stamina,40);steps(g,50);assert.ok(g.runnerEnergy.stamina>40);g.runnerEnergy.turnLeft=.3;athletic(g,'dive');assert.equal(g.motion,null);assert.equal(createGame('rundown','R').runnerEnergy.stamina,100);
+});
+test('回放保存体力与转身，兼容旧帧且拒绝越界体力',()=>{
+ const g=staminaScene();runTo(g,'second');steps(g,10);runTo(g,'first');steps(g,5);const r=record(g);assert.ok(r.frames.some(f=>(f.turning??0)>0));assert.deepEqual(parseRecord(JSON.stringify(r)),r);const old=structuredClone(r);old.frames.forEach(f=>{delete f.stamina;delete f.turning;});parseRecord(JSON.stringify(old));r.frames[0].stamina=101;assert.throws(()=>parseRecord(JSON.stringify(r)));
+});
