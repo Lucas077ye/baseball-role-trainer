@@ -93,8 +93,9 @@ test('夹杀漏传自由球有人继续追球，玩家补位不被自动代跑',
  g.ball.owner=null;g.ball.stage='ground';g.ball.p={x:8,y:25};g.ball.end={...g.ball.p};g.ball.groundSpeed=0;plan(g);assert.ok(g.actors.some(a=>a.task==='捡回漏传球'));
 });
 
-test('防守随球权切人：出手前保持1B，出手后接管2B并清空旧移动',()=>{
- const g=createGame('rundown','1B',42,true);start(g);setAxis(g,{x:-1,y:1});setFacing(g,{x:-1,y:1});assert.equal(directionTarget(g),'2B');assert.ok(directionalPass(g));assert.equal(g.role,'1B');steps(g,10);assert.equal(g.role,'1B');steps(g,14);assert.equal(g.role,'2B');assert.deepEqual(g.axis,{x:0,y:0});assert.equal(g.intent,null);assert.ok(actor(g,'1B').rotation);const p={...actor(g,'1B').p};steps(g,5);assert.ok(distance(p,actor(g,'1B').p)>0);assert.equal(g.controlRevision,1);
+test('接稳才切人：准备减速、飞行保持原角色、接稳保留方向输入',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);actor(g,'R').speed=0;const p={...actor(g,'1B').p};setAxis(g,{x:1,y:0});setFacing(g,{x:-1,y:1});assert.ok(directionalPass(g));steps(g,10);assert.ok(distance(p,actor(g,'1B').p)>0);assert.ok(distance(p,actor(g,'1B').p)<5.6*.2);steps(g,14);assert.equal(g.pass?.phase,'flight');assert.equal(g.role,'1B');assert.ok(actor(g,'1B').rotation);
+ for(let i=0;i<150&&g.ball.owner!=='2B';i++)tick(g);assert.equal(g.role,'2B');assert.deepEqual(g.axis,{x:1,y:0});assert.equal(g.intent,null);assert.equal(g.controlRevision,1);
 });
 test('方向传球优先角度，出手准备中不会因瞄准改变锁定对象',()=>{
  const g=createGame('rundown','1B',42,true);start(g);actor(g,'1B').p={x:0,y:10};actor(g,'2B').p={x:0,y:30};actor(g,'P').p={x:2,y:14};setFacing(g,{x:0,y:1});assert.equal(directionTarget(g),'2B');assert.ok(directionalPass(g));setFacing(g,{x:1,y:0});assert.equal(g.pass?.to,'2B');assert.equal(directionTarget(g),'2B');
@@ -106,8 +107,18 @@ test('朝向无队友不乱传，跑者保持固定且旧训练接口仍可用',
 test('接球后控制权持续有效，回放逐帧记录当前角色且拒绝非法角色',()=>{
  const g=createGame('rundown','1B',42,true);start(g);setFacing(g,{x:-1,y:1});directionalPass(g);for(let i=0;i<100&&g.ball.owner!=='2B';i++)tick(g);assert.equal(g.role,'2B');assert.equal(g.ball.owner,'2B');const r=record(g);assert.equal(r.role,'1B');assert.ok(r.frames.some(f=>f.controlled==='2B'));assert.deepEqual(parseRecord(JSON.stringify(r)),r);(r.frames[0] as any).controlled='bad';assert.throws(()=>parseRecord(JSON.stringify(r)));
 });
-test('自由球手动切换清空输入，持球或飞行时不能切给无关队员',()=>{
- const g=createGame('rundown','1B',42,true);start(g);switchNearest(g,true);assert.equal(g.role,'1B');g.ball.owner=null;g.ball.stage='ground';setAxis(g,{x:1,y:0});switchNearest(g,true);assert.notEqual(g.role,'1B');assert.deepEqual(g.axis,{x:0,y:0});
+test('自由球手动切换保留方向，持球或飞行时不能切给无关队员',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);switchNearest(g,true);assert.equal(g.role,'1B');g.ball.owner=null;g.ball.stage='ground';setAxis(g,{x:1,y:0});switchNearest(g,true);assert.notEqual(g.role,'1B');assert.deepEqual(g.axis,{x:1,y:0});
 });
 
-test('传球途中接球人占据前位，另一队员保留后方保护',()=>{const g=createGame('rundown','1B',42,true);start(g);assert.ok(directionalPass(g));steps(g,26);assert.equal(g.role,'2B');assert.ok(distance(actor(g,'SS').target,g.pass!.point)>3);});
+test('传球途中接球人占据前位，另一队员保留后方保护',()=>{const g=createGame('rundown','1B',42,true);start(g);assert.ok(directionalPass(g));steps(g,26);assert.equal(g.role,'1B');assert.ok(distance(actor(g,'SS').target,g.pass!.point)>3);});
+
+test('迎球辅助只在最后0.2秒且接近目标时减速，赶不到不会隔空接住',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);actor(g,'R').speed=0;directionalPass(g);for(let i=0;i<100&&g.pass?.phase!=='flight';i++)tick(g);
+ const r=actor(g,'2B');r.p={x:g.pass!.point.x+15,y:g.pass!.point.y};const p={...r.p};tick(g);assert.ok(distance(p,r.p)<=r.speed*DT+1e-7);for(let i=0;i<150&&g.pass;i++)tick(g);assert.notEqual(g.ball.owner,'2B');assert.ok(g.events.some(e=>e.text.includes('球落地')));
+});
+test('手动瞄准不被移动覆盖，微小晃动保持目标，可恢复推荐',()=>{
+ const g=createGame('rundown','1B',42,true);start(g);setFacing(g,{x:-1,y:1});const target=directionTarget(g),face={...g.facing};setAxis(g,{x:1,y:0});assert.deepEqual(g.facing,face);setFacing(g,{x:-1.001,y:1});assert.equal(directionTarget(g),target);
+});
+
+test('接球动作只短暂减速，不冻结整段飞行',()=>{const g=createGame('rundown','1B',42,true);start(g);g.ball.owner=null;g.ball.stage='throw';g.pass={from:'1B',to:'2B',point:{...bases.second},phase:'flight',age:.85,duration:1,start:{...bases.first}};const a=actor(g,'2B');a.p={x:.6,y:bases.second.y};const before={...a.p};tick(g);assert.ok(Math.abs(distance(before,a.p)-a.speed*.35*DT)<1e-8);assert.equal(a.task,'调整接球动作');});

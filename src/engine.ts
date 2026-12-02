@@ -16,7 +16,7 @@ export type Ball={p:V;z:number;owner:Role|null;stage:'held'|'loft'|'ground'|'thr
 export type Pass={from:Role;to:Role;point:V;phase:'prepare'|'flight';age:number;duration:number;start:V};
 export type Log={t:number;text:string;kind:'info'|'decision'|'result'};
 export type Frame={controlled?:Role;t:number;actors:{id:Role;p:V}[];ball:V;z:number;owner:Role|null};
-export type Game={teamControl:boolean;initialRole:Role;controlRevision:number;facing:V;version:1;drill:Drill;role:Role;seed:number;tick:number;time:number;status:'ready'|'playing'|'paused'|'ended';actors:Actor[];ball:Ball;pass:Pass|null;intent:V|null;axis:V;runnerGoal:'first'|'second';runnerLeft:boolean;motion:null|{kind:'slide'|'dive';left:number;target:V};cooldown:number;handled:number;autoPassWait:number;notice:string;outcome:string;events:Log[];frames:Frame[];metrics:{throws:number;requests:number;accepted:number;travel:number;playerThrows:number};};
+export type Game={manualAim:boolean;aimTarget:Role|null;teamControl:boolean;initialRole:Role;controlRevision:number;facing:V;version:1;drill:Drill;role:Role;seed:number;tick:number;time:number;status:'ready'|'playing'|'paused'|'ended';actors:Actor[];ball:Ball;pass:Pass|null;intent:V|null;axis:V;runnerGoal:'first'|'second';runnerLeft:boolean;motion:null|{kind:'slide'|'dive';left:number;target:V};cooldown:number;handled:number;autoPassWait:number;notice:string;outcome:string;events:Log[];frames:Frame[];metrics:{throws:number;requests:number;accepted:number;travel:number;playerThrows:number};};
 export const add=(a:V,b:V):V=>({x:a.x+b.x,y:a.y+b.y});
 export const sub=(a:V,b:V):V=>({x:a.x-b.x,y:a.y-b.y});
 export const mul=(a:V,n:number):V=>({x:a.x*n,y:a.y*n});
@@ -37,13 +37,13 @@ export function createGame(drill:Drill,role:Role,seed=20261202,teamControl=false
  const initial:Record<Role,V>={P:{x:8,y:22},C:{x:0,y:-2},'1B':bases.first,'2B':add(bases.second,{x:1,y:-1}),'3B':bases.third,SS:add(bases.second,{x:-4,y:4}),LF:{x:-36,y:58},CF:{x:offset,y:66},RF:{x:35,y:58},R:move(bases.first,bases.second,5+rnd()*2)};
  if(drill!=='rundown'){initial.R={...bases.first};initial['2B']={x:12,y:36};initial.SS={...bases.second};}
  const landing={x:14+offset,y:65+rnd()*8};
- const g:Game={teamControl:teamControl&&drill==='rundown'&&role!=='R',initialRole:role,controlRevision:0,facing:unit(sub(bases.second,bases.first)),version:1,drill,role,seed,tick:0,time:0,status:'ready',actors:([...positions,'R'] as Role[]).map(id=>({id,p:{...initial[id]},target:{...initial[id]},task:id==='R'?'观察球权':'守备准备',speed:id==='R'?6:5.6})),ball:{p:drill==='rundown'?{...initial['1B']}:{...landing},z:drill==='rundown'?0:8,owner:drill==='rundown'?'1B':null,stage:drill==='rundown'?'held':'loft',start:{...landing},end:landing,age:0,duration:2.2,groundSpeed:4},pass:null,intent:null,axis:{x:0,y:0},runnerGoal:'second',runnerLeft:drill==='rundown',motion:null,cooldown:0,handled:0,autoPassWait:0,notice:'选择好角色后，开始这一球。',outcome:'',events:[],frames:[],metrics:{throws:0,requests:0,accepted:0,travel:0,playerThrows:0}};
+ const g:Game={manualAim:false,aimTarget:null,teamControl:teamControl&&drill==='rundown'&&role!=='R',initialRole:role,controlRevision:0,facing:unit(sub(bases.second,bases.first)),version:1,drill,role,seed,tick:0,time:0,status:'ready',actors:([...positions,'R'] as Role[]).map(id=>({id,p:{...initial[id]},target:{...initial[id]},task:id==='R'?'观察球权':'守备准备',speed:id==='R'?6:5.6})),ball:{p:drill==='rundown'?{...initial['1B']}:{...landing},z:drill==='rundown'?0:8,owner:drill==='rundown'?'1B':null,stage:drill==='rundown'?'held':'loft',start:{...landing},end:landing,age:0,duration:2.2,groundSpeed:4},pass:null,intent:null,axis:{x:0,y:0},runnerGoal:'second',runnerLeft:drill==='rundown',motion:null,cooldown:0,handled:0,autoPassWait:0,notice:'选择好角色后，开始这一球。',outcome:'',events:[],frames:[],metrics:{throws:0,requests:0,accepted:0,travel:0,playerThrows:0}};
  if(g.teamControl)g.role='1B';plan(g);snapshot(g);return g;
 }
 export function start(g:Game){if(g.status==='ready'||g.status==='paused'){g.status='playing';log(g,'训练进行中；空格暂停。');}}
 export function pause(g:Game){if(g.status==='playing'){g.status='paused';g.axis={x:0,y:0};g.intent=null;}}
-export function setAxis(g:Game,v:V){g.axis=unit(v);if(Math.hypot(v.x,v.y)>0)g.facing=unit(v);if(Math.hypot(v.x,v.y)>0)g.intent=null;}
-export function setDestination(g:Game,p:V){if(g.status!=='playing'||g.motion)return;g.facing=unit(sub(p,actor(g,g.role).p));g.intent=g.role==='R'?lane(p):field(p);g.axis={x:0,y:0};}
+export function setAxis(g:Game,v:V){g.axis=unit(v);if(Math.hypot(v.x,v.y)>0&&!g.manualAim)g.facing=unit(v);if(Math.hypot(v.x,v.y)>0)g.intent=null;}
+export function setDestination(g:Game,p:V){if(g.status!=='playing'||g.motion)return;if(!g.manualAim)g.facing=unit(sub(p,actor(g,g.role).p));g.intent=g.role==='R'?lane(p):field(p);g.axis={x:0,y:0};}
 export function runTo(g:Game,base:'first'|'second'){if(g.role!=='R'||g.status!=='playing'||g.motion)return;g.runnerGoal=base;setDestination(g,bases[base]);log(g,base==='first'?'已选择返垒':'已选择进二垒','decision');}
 export function athletic(g:Game,kind:'slide'|'dive'){
  if(g.status!=='playing'||g.role!=='R')return;
@@ -60,7 +60,7 @@ export function passTo(g:Game,to:Role,automatic=false,point?:V):boolean{
  const obstructed=!clearLane(g,a.p,target);
  if(automatic&&obstructed)return false;
  g.pass={from,to,point:{...target},phase:'prepare',age:0,duration:0,start:{...a.p}};
- b.target={...target};b.task='准备接球';if(from===g.role)g.intent=null;
+ b.target={...target};b.task='准备接球';if(from===g.role&&!g.teamControl)g.intent=null;
  log(g,`${from} 准备传给 ${to}；出手前可取消。${obstructed?' 注意：跑者在线路附近，建议侧身出球。':''}`,'decision');return true;
 }
 export function requestBall(g:Game){
@@ -161,22 +161,28 @@ export function tick(g:Game){
  if(g.tick%5===1){plan(g);automaticPass(g);}
  const before=new Map(g.actors.map(a=>[a.id,{...a.p}]));
  for(const a of g.actors){
-  if(g.pass?.phase==='prepare'&&g.pass.from===a.id)continue;
+  const preparing=g.pass?.phase==='prepare'&&g.pass.from===a.id;
+  if(preparing&&(!g.teamControl||g.pass!.age>=.35))continue;
+  const receiving=g.teamControl&&g.pass?.phase==='flight'&&g.pass.to===a.id;
+  const catchSet=receiving&&g.pass!.duration-g.pass!.age<=.2&&distance(a.p,g.pass!.point)<=1.7;
+  const speed=a.speed*(preparing?.45:catchSet?.35:1);
+  if(receiving){a.p=move(a.p,g.pass!.point,speed*DT);a.task=catchSet?'调整接球动作':'自动迎球';continue;}
   if(a.id===g.role){
    if(g.motion){a.p=move(a.p,g.motion.target,(g.motion.kind==='slide'?6.5:7)*DT);g.motion.left-=DT;if(g.motion.left<=0){g.motion=null;g.intent=null;}}
    else if(g.cooldown>1.1&&a.id==='R')continue;
-   else if(Math.hypot(g.axis.x,g.axis.y)>.01){a.p=add(a.p,mul(g.axis,a.speed*DT));if(a.id==='R')g.runnerGoal=(g.axis.x*(bases.second.x-bases.first.x)+g.axis.y*(bases.second.y-bases.first.y))>=0?'second':'first';}
-   else if(g.intent)a.p=move(a.p,g.intent,a.speed*DT);
+   else if(Math.hypot(g.axis.x,g.axis.y)>.01){a.p=add(a.p,mul(g.axis,speed*DT));if(a.id==='R')g.runnerGoal=(g.axis.x*(bases.second.x-bases.first.x)+g.axis.y*(bases.second.y-bases.first.y))>=0?'second':'first';}
+   else if(g.intent)a.p=move(a.p,g.intent,speed*DT);
    a.p=a.id==='R'?lane(a.p):field(a.p);g.metrics.travel+=distance(before.get(a.id)!,a.p);
-  }else a.p=move(a.p,a.target,a.speed*DT);
+  }else a.p=move(a.p,a.target,speed*DT);
  }
  const pass=g.pass;
  if(pass){
   pass.age+=DT;
+  if(pass.phase==='prepare')g.ball.p={...actor(g,pass.from).p};
   if(pass.phase==='prepare'&&pass.age>=.45&&distance(actor(g,pass.to).p,pass.point)<1){
    pass.phase='flight';pass.age=0;pass.start={...actor(g,pass.from).p};pass.duration=(distance(pass.start,pass.point)+.025*Math.max(0,distance(pass.start,pass.point)-35)**2)/20;
    g.metrics.throws++;if(pass.from===g.role)g.metrics.playerThrows++;
-   g.ball.owner=null;g.ball.stage='throw';beginRotation(g,pass.from);if(g.teamControl)switchControl(g,pass.to);log(g,`${pass.from} → ${pass.to}，球已出手。`);
+   g.ball.owner=null;g.ball.stage='throw';beginRotation(g,pass.from);log(g,`${pass.from} → ${pass.to}，球已出手。`);
   }
   if(pass.phase==='flight'){
    const t=Math.min(1,pass.age/Math.max(DT,pass.duration));g.ball.p=add(pass.start,mul(sub(pass.point,pass.start),t));g.ball.z=.8+Math.sin(t*Math.PI)*1.2;
@@ -226,21 +232,25 @@ export function parseRecord(text:string):Saved{
 /** Team control is currently enabled for rundown only. */
 function switchControl(g:Game,id:Role){
  if(!g.teamControl||id==='R'||id===g.role)return;
- g.role=id;g.controlRevision++;g.axis={x:0,y:0};g.intent=null;
+ g.role=id;g.controlRevision++;g.intent=null;g.manualAim=false;g.aimTarget=null;
  const target=distance(actor(g,id).p,bases.first)<distance(actor(g,id).p,bases.second)?bases.second:bases.first;
  g.facing=unit(sub(target,actor(g,id).p));
- log(g,'现在控制 '+id+'；旧移动指令已清除。');
+ log(g,'现在控制 '+id+'；保持方向输入，已清除旧目的地。');snapshot(g);
 }
 export function switchNearest(g:Game,cycle=false){
  if(!g.teamControl||g.status!=='playing'||g.pass||g.ball.owner)return;
  const p=g.ball.p,candidates=g.actors.filter(a=>a.id!=='R').sort((a,b)=>distance(a.p,p)/a.speed-distance(b.p,p)/b.speed);
  switchControl(g,(cycle?candidates.find(a=>a.id!==g.role):candidates[0])?.id??g.role);
 }
-export function setFacing(g:Game,v:V){if(g.status==='playing'&&Math.hypot(v.x,v.y)>.01)g.facing=unit(v);}
+export function setFacing(g:Game,v:V){if(g.status==='playing'&&Math.hypot(v.x,v.y)>.01){g.facing=unit(v);g.manualAim=true;}}
+export function resetAim(g:Game){g.manualAim=false;g.aimTarget=null;}
 export function directionTarget(g:Game):Role|null{
  if(g.pass)return g.pass.to;
+ if(g.teamControl&&!g.manualAim){const goal=project(actor(g,g.role).p)>project(actor(g,'R').p)?'first':'second';return endpoint(g,goal,g.role).id;}
  const origin=actor(g,g.role).p;
  const candidates=g.actors.filter(a=>a.id!=='R'&&a.id!==g.role).map(a=>{const d=distance(origin,a.p),u=unit(sub(a.p,origin));return {id:a.id,d,dot:u.x*g.facing.x+u.y*g.facing.y};}).filter(a=>a.d>.1&&a.dot>=.5);
- candidates.sort((a,b)=>Math.round(b.dot*1000)-Math.round(a.dot*1000)||a.d-b.d||a.id.localeCompare(b.id));return candidates[0]?.id??null;
+ candidates.sort((a,b)=>Math.round(b.dot*1000)-Math.round(a.dot*1000)||a.d-b.d||a.id.localeCompare(b.id));const best=candidates[0],previous=candidates.find(a=>a.id===g.aimTarget);
+ if(previous&&best&&previous.dot>=best.dot-.035)return previous.id;
+ g.aimTarget=best?.id??null;return g.aimTarget;
 }
 export function directionalPass(g:Game){const target=directionTarget(g);if(!target){log(g,'朝向范围内没有队友，请调整方向。');return false;}return passTo(g,target);}
