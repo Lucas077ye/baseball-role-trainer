@@ -9,8 +9,9 @@ function download(data:unknown){const url=URL.createObjectURL(new Blob([JSON.str
 export default function App(){
  const [drill,setDrill]=useState<Drill>('rundown'),[role,setRole]=useState<Role>('1B'),[seed,setSeed]=useState(20261202);
  const game=useRef(createGame('rundown','1B',20261202));const [,render]=useState(0);
- const [target,setTarget]=useState<Role>('2B'),[camera,setCamera]=useState<'field'|'follow'>(()=>innerWidth<700?'follow':'field'),[help,setHelp]=useState(true),[hints,setHints]=useState(true);
+ const [target,setTarget]=useState<Role>('2B'),[camera,setCamera]=useState<'field'|'follow'>('follow'),[help,setHelp]=useState(true),[hints,setHints]=useState(true);
  const [saved,setSaved]=useState<Saved[]>([]),[storageMessage,setStorageMessage]=useState('记录仅保存在本机浏览器'),[replay,setReplay]=useState<Saved|null>(null),[cursor,setCursor]=useState(0),[replayPlay,setReplayPlay]=useState(false);
+ const [zoom,setZoom]=useState(1);
  const [stick,setStick]=useState({x:0,y:0});const keys=useRef(new Set<string>());const joy=useRef<HTMLDivElement>(null);const svg=useRef<SVGSVGElement>(null);const saveToken=useRef('');const accumulated=useRef(0);
  const refresh=()=>render(n=>n+1);const g=game.current;
  useEffect(()=>{try{const raw=localStorage.getItem(KEY);if(raw){const list=JSON.parse(raw);if(!Array.isArray(list)||list.length>8)throw Error();setSaved(list.map((x:unknown)=>parseRecord(JSON.stringify(x))));}}catch{setStorageMessage('本机记录无法读取；可以继续训练或导入备份。');}},[]);
@@ -41,7 +42,7 @@ export default function App(){
  },[target,help,replay]);
  const review=(r:Saved)=>{pause(g);setReplay(r);setCursor(0);setReplayPlay(false);refresh();};
  const shown=replay?.frames[cursor]??{t:g.time,actors:g.actors,ball:g.ball.p,z:g.ball.z,owner:g.ball.owner};
- const player=shown.actors.find(a=>a.id===(replay?.role??role))!;const center=xy(player.p);const view=camera==='follow'?`${center.x-180} ${center.y-150} 360 300`:'0 0 960 680';
+ const player=shown.actors.find(a=>a.id===(replay?.role??role))!;const center=xy(player.p);const view=camera==='follow'?`${center.x-150/zoom} ${center.y-125/zoom} ${300/zoom} ${250/zoom}`:'0 0 960 680';
  const clickField=(event:React.PointerEvent<SVGSVGElement>)=>{if(replay||g.status!=='playing')return;const matrix=svg.current?.getScreenCTM();if(!matrix)return;const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());setDestination(g,{x:(p.x-480)/6,y:(600-p.y)/6});refresh();};
  const dragStick=(e:React.PointerEvent)=>{if(!joy.current||g.status!=='playing'||replay)return;const box=joy.current.getBoundingClientRect(),x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2,d=Math.max(1,Math.hypot(x,y)/30);setStick({x:x/d,y:y/d});setAxis(g,{x:x/d,y:-y/d});};
  const stopStick=()=>{setStick({x:0,y:0});setAxis(g,{x:0,y:0});};
@@ -70,7 +71,7 @@ export default function App(){
       <ellipse cx={xy(shown.ball).x} cy={xy(shown.ball).y+5} rx="7" ry="4" fill="#0007"/>
       <circle cx={xy(shown.ball).x+8} cy={xy(shown.ball).y-8-shown.z*3} r="5" fill="#fff9e8" stroke="#182e27" strokeWidth="2"/>
      </svg>
-     <div className="camera"><button aria-label="切换全场与跟随视角" onClick={()=>setCamera(camera==='field'?'follow':'field')}>{camera==='field'?'跟随角色':'全场视角'}</button><button aria-pressed={hints} onClick={()=>setHints(!hints)}>提示 {hints?'开':'关'}</button></div>
+     <div className="camera"><button aria-label="放大球场" disabled={camera==='follow'&&zoom>=1.8} onClick={()=>{setCamera('follow');setZoom(z=>Math.min(1.8,z+.2));}}>＋</button><button aria-label="缩小球场" disabled={camera==='field'||zoom<=.6} onClick={()=>setZoom(z=>Math.max(.6,z-.2))}>−</button><button aria-label="切换全场与跟随视角" onClick={()=>setCamera(camera==='field'?'follow':'field')}>{camera==='field'?'跟随角色':'全场视角'}</button><button aria-pressed={hints} onClick={()=>setHints(!hints)}>提示 {hints?'开':'关'}</button></div>
      <div className="legend"><span>◆ 跑者</span><span>● 守备</span><span className="gold">◎ 你</span></div>
      {g.status==='ready'&&!replay&&<div className="start-prompt"><span>你的角色 · {roleName(role)}</span><strong>看清局面，做出下一步。</strong><button className="primary" onClick={()=>action(()=>start(g))}>开始这一球 <span>↗</span></button></div>}
      {g.status==='paused'&&!replay&&!help&&<button className="pause-overlay" onClick={()=>action(()=>start(g))}>已暂停 · 继续</button>}
