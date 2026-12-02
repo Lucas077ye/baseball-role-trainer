@@ -20,6 +20,7 @@ export function create(s:Scenario):State{
  const initial:Record<Fielder,V>={P:{x:0,y:18},C:{x:0,y:-3},'1B':{x:21,y:23},'2B':{x:14,y:33},'3B':{x:-21,y:23},SS:{x:-14,y:33},LF:{x:-34,y:60},CF:{x:0,y:66},RF:{x:34,y:60}};
  const dir={x:Math.sin(s.angle),y:Math.cos(s.angle)},v=mul(dir,s.speed);
  const g:State={scenario:{...s},status:'ready',tick:0,time:0,fielders:positions.map(id=>({id,p:{...initial[id]},target:{...initial[id]},speed:5.6,task:'准备'})),ball:{p:{x:0,y:0},v,z:0,age:0,flight:s.flight,stage:s.flight?'batted':'ground',owner:null,bounced:!s.flight},runner:{progress:s.runnerStart+s.lead/BAG,goal:null,direction:0,turnTo:0,turnLeft:0,stamina:100,idle:0,turns:0,slide:0,cooldown:0,retouch:false,retouched:false,maxBase:s.runnerStart,settled:0},controlled:s.side==='attack'?'R':'P',revision:0,axis:{x:0,y:0},destination:null,facing:{x:0,y:1},manualAim:false,aimTarget:null,pass:null,primary:'P',handled:0,outs:s.outs,caught:false,errorUsed:false,throws:0,events:[],frames:[],outcome:'',success:false,reason:''};
+ if(s.family==='outfield'||s.family==='error'){g.ball.p=mul(dir,45);g.ball.v=mul(v,.45);g.ball.flight=0;g.ball.stage='ground';g.ball.bounced=true;}
  g.primary=choosePrimary(g);if(s.side==='defend')g.controlled=g.primary;plan(g);remember(g);return g;
 }
 function clamp(p:V){const q={x:Math.max(-80,Math.min(80,p.x)),y:Math.max(-8,Math.min(92,p.y))};return Math.hypot(q.x,q.y)>94?mul(unit(q),94):q;}
@@ -49,11 +50,12 @@ export function plan(g:State){
  const owner=g.ball.owner,base=targetBase(g),bag=bags[base],runner=runnerPoint(g.runner.progress);
  for(const [n,id] of [[1,'1B'],[2,'SS'],[3,'3B'],[4,'C']] as [number,Fielder][])if(id!==owner)assign(g,id,bags[n],'守垒');
  assign(g,'P',add(bag,mul(unit(sub(bag,owner?body(g,owner).p:g.ball.p)),5)),'后方保护');
+ if(g.scenario.family!=='ground'&&owner!=='2B'){const source=owner?body(g,owner).p:g.ball.p;assign(g,'2B',add(bag,mul(sub(source,bag),.5)),'接应');}
  if(!owner&&!g.pass){const primary=body(g,g.primary),p=interception(g,primary).p;assign(g,primary.id,p,'主接');const backup=g.fielders.filter(a=>['LF','CF','RF'].includes(a.id)&&a.id!==primary.id).sort((a,b)=>distance(a.p,p)-distance(b.p,p))[0];if(backup)assign(g,backup.id,add(p,mul(unit(p),6)),'后方保护');}
  if(owner&&!g.pass){assign(g,owner,g.scenario.family==='ground'?bags[1]:distance(body(g,owner).p,runner)<9?runner:body(g,owner).p,'持球');}
  if(g.pass){assign(g,g.pass.to,g.pass.point,'迎球');}
 }
-export function recommended(g:State):Fielder|null{if(!g.ball.owner)return null;const id=baseFielder(targetBase(g));return id===g.ball.owner?null:id;}
+export function recommended(g:State):Fielder|null{if(!g.ball.owner)return null;const base=targetBase(g),id=baseFielder(base);if(g.scenario.family!=='ground'&&g.ball.owner!=='2B'&&distance(body(g,g.ball.owner).p,bags[base])>35)return '2B';return id===g.ball.owner?null:id;}
 export function passTarget(g:State):Fielder|null{
  if(g.pass)return g.pass.to;if(!g.manualAim)return recommended(g);if(g.controlled==='R')return null;
  const p=body(g,g.controlled).p,candidates=g.fielders.filter(a=>a.id!==g.controlled).map(a=>({id:a.id,d:distance(p,a.p),dot:unit(sub(a.p,p)).x*g.facing.x+unit(sub(a.p,p)).y*g.facing.y})).filter(a=>a.d>.1&&a.dot>=.5).sort((a,b)=>Math.round(b.dot*1000)-Math.round(a.dot*1000)||a.d-b.d);
@@ -67,7 +69,7 @@ function receive(g:State,id:Fielder){g.ball.owner=id;g.ball.stage='held';g.ball.
 export function finish(g:State,outcome:string,success:boolean,reason:string){g.status='ended';g.outcome=outcome;g.success=success;g.reason=reason;g.axis={x:0,y:0};g.destination=null;g.pass=null;emit(g,outcome,'result');remember(g);}
 function run(g:State){
  const r=g.runner;r.cooldown=Math.max(0,r.cooldown-STEP);if(r.turnLeft>0){r.turnLeft=Math.max(0,r.turnLeft-STEP);if(!r.turnLeft)r.direction=r.turnTo;return;}
- if(g.scenario.side==='defend')r.goal=g.scenario.runnerStart+1;
+ if(g.scenario.side==='defend'){if(g.scenario.family==='ground')r.goal=1;else{const next=Math.min(4,Math.floor(r.progress+1e-6)+1);const danger=g.ball.owner?distance(body(g,g.ball.owner).p,bags[next])/20+.45:3;const running=(next-r.progress)*BAG/6;if(r.goal===null||r.progress>=r.goal-1e-5)r.goal=next<=2||danger>running+.7?next:Math.floor(r.progress);}}
  let sign=0;if(g.controlled==='R'&&Math.hypot(g.axis.x,g.axis.y)>.01){const i=Math.min(3,Math.floor(r.progress)),u=unit(sub(bags[i+1],bags[i])),dot=u.x*g.axis.x+u.y*g.axis.y;sign=Math.abs(dot)>.2?Math.sign(dot):0;r.goal=null;}
  else if(r.goal!==null&&Math.abs(r.goal-r.progress)>1e-5)sign=Math.sign(r.goal-r.progress);
  if(sign&&r.direction&&sign!==r.direction&&!r.slide){r.turnLeft=.32+.28*(1-r.stamina/100);r.turnTo=sign;r.stamina=Math.max(0,r.stamina-18);r.turns++;emit(g,'跑者转身');return;}
@@ -97,7 +99,7 @@ export function tick(g:State){
   else a.p=move(a.p,a.target,speed*STEP);
  }
  run(g);ballStep(g);adjudicate(g,previousRunner,previousOwner,previousFielders);
- if(g.status==='ended')return;
+ if((g as State).status==='ended')return;
  if(g.time>=45)finish(g,'局面结束',false,'45秒内未完成处理');
  if(g.tick%5===0&&g.status==='playing')remember(g);
 }

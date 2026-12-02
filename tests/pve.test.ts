@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeScenario} from '../src/pve/scenarios';
-import {create,start,pause,tick,setAxis,go,aim,throwBall,body,passTarget,runnerPoint,STEP,type State} from '../src/pve/engine';
+import {create,start,pause,tick,setAxis,go,aim,throwBall,body,passTarget,runnerPoint,advance,recommended,plan,STEP,type State} from '../src/pve/engine';
 import {distance,bases} from '../src/engine';
 const steps=(g:State,n:number)=>{for(let i=0;i<n;i++)tick(g);};
 test('R1 种子可复现，非法配置拒绝',()=>{assert.deepEqual(makeScenario(42,'attack','rookie'),makeScenario(42,'attack','rookie'));assert.notDeepEqual(makeScenario(42,'attack','rookie'),makeScenario(43,'attack','rookie'));assert.throws(()=>makeScenario(NaN,'attack','rookie'));const s=makeScenario(42,'attack','rookie');assert.throws(()=>create({...s,speed:999}));});
@@ -13,3 +13,8 @@ test('R2 跑垒位置按垒序连续',()=>{assert.deepEqual(runnerPoint(0),bases
 test('R3 一垒封杀必须持球且触垒，到垒优先处理',()=>{const g=create(makeScenario(1,'attack','club'));start(g);g.ball.owner='1B';g.ball.stage='held';body(g,'1B').p={...bases.first};tick(g);assert.equal(g.outcome,'一垒封杀');assert.equal(g.success,false);const h=create(makeScenario(1,'attack','club'));start(h);h.runner.progress=1;h.ball.owner='1B';h.ball.stage='held';body(h,'1B').p={...bases.first};tick(h);assert.equal(h.outcome,'安全上一垒');});
 test('R3 离垒必须触杀，拿球站在任意位置不能判封杀',()=>{const g=create(makeScenario(1,'attack','club'));start(g);g.ball.owner='1B';g.ball.stage='held';body(g,'1B').p={x:30,y:30};tick(g);assert.equal(g.status,'playing');const h=create(makeScenario(1,'attack','club'));start(h);h.runner.progress=.5;h.ball.owner='P';h.ball.stage='held';body(h,'P').p=runnerPoint(.5);tick(h);assert.equal(h.outcome,'跑者被触杀');});
 test('R3 多种内野方向能结束且不产生非数值位置',()=>{for(let seed=0;seed<25;seed++){const g=create(makeScenario(seed,'defend','rookie'));start(g);for(let i=0;i<2300&&g.status==='playing';i++)tick(g);assert.equal(g.status,'ended');assert.ok(g.time<=45);for(const a of g.fielders)assert.ok(Number.isFinite(a.p.x)&&Number.isFinite(a.p.y));}});
+
+test('R4 外野长距离优先接应，接应者再回传前位垒包',()=>{const g=create(makeScenario(4,'defend','club','outfield'));start(g);g.ball.owner='CF';g.ball.stage='held';body(g,'CF').p={x:0,y:85};plan(g);assert.equal(recommended(g),'2B');assert.ok(body(g,'2B').target.y>bagsSecondY());g.ball.owner='2B';body(g,'2B').p={x:0,y:50};assert.equal(recommended(g),'SS');});
+function bagsSecondY(){return bases.second.y;}
+test('R4 跑者可以连续过二垒至三垒，非封杀不能仅触垒判出局',()=>{const g=create(makeScenario(4,'attack','club','outfield'));start(g);g.runner.progress=1.8;g.ball.owner='SS';g.ball.stage='held';body(g,'SS').p={...bases.second};advance(g,1);advance(g,1);assert.equal(g.runner.goal,3);tick(g);assert.equal(g.status,'playing');assert.ok(g.runner.progress>1.8);});
+test('R4 停垒结算有继续推进窗口',()=>{const g=create(makeScenario(4,'attack','club','outfield'));start(g);g.runner.progress=2;g.runner.goal=2;steps(g,40);assert.equal(g.status,'playing');advance(g,1);assert.equal(g.runner.goal,3);tick(g);assert.equal(g.runner.settled,0);});
