@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeScenario} from '../src/pve/scenarios';
+import {create,start,pause,tick,setAxis,go,aim,throwBall,body,passTarget,runnerPoint,STEP,type State} from '../src/pve/engine';
+import {distance,bases} from '../src/engine';
+const steps=(g:State,n:number)=>{for(let i=0;i<n;i++)tick(g);};
+test('R1 种子可复现，非法配置拒绝',()=>{assert.deepEqual(makeScenario(42,'attack','rookie'),makeScenario(42,'attack','rookie'));assert.notDeepEqual(makeScenario(42,'attack','rookie'),makeScenario(43,'attack','rookie'));assert.throws(()=>makeScenario(NaN,'attack','rookie'));const s=makeScenario(42,'attack','rookie');assert.throws(()=>create({...s,speed:999}));});
+test('R2 准备暂停不推进，分段与连续相同',()=>{const a=create(makeScenario(1,'defend','club')),b=create(makeScenario(1,'defend','club'));const before=structuredClone(a);steps(a,30);assert.deepEqual(a,before);start(a);start(b);steps(a,50);for(let i=0;i<5;i++)steps(b,10);assert.deepEqual(a,b);pause(a);const frozen=structuredClone(a);steps(a,100);assert.deepEqual(a,frozen);});
+test('R2 防守自由移动不瞬移且斜向速度归一',()=>{const g=create(makeScenario(1,'defend','club'));start(g);const id=g.controlled as 'P',p={...body(g,id).p};setAxis(g,{x:1,y:-1});steps(g,10);assert.ok(Math.abs(distance(p,body(g,id).p)-5.6*.2)<1e-8);go(g,{x:30,y:30});assert.ok(distance(p,body(g,id).p)<2);});
+test('R2 传球球权、准备时间、接稳切换与锁定',()=>{const g=create(makeScenario(1,'defend','club'));start(g);g.controlled='P';g.ball.owner='P';g.ball.stage='held';body(g,'P').p={x:0,y:20};body(g,'1B').p={...bases.first};assert.ok(throwBall(g,'1B'));aim(g,{x:-1,y:0});assert.equal(passTarget(g),'1B');steps(g,10);assert.equal(g.ball.owner,'P');assert.equal(throwBall(g,'SS'),false);for(let i=0;i<150&&g.ball.owner!=='1B';i++)tick(g);assert.equal(g.controlled,'1B');assert.equal(g.ball.owner,'1B');});
+test('R2 跑垒位置按垒序连续',()=>{assert.deepEqual(runnerPoint(0),bases.home);assert.deepEqual(runnerPoint(1),bases.first);assert.deepEqual(runnerPoint(2),bases.second);assert.deepEqual(runnerPoint(4),bases.home);assert.ok(distance(runnerPoint(1.99),runnerPoint(2.01))<1);assert.equal(STEP,.02);});
