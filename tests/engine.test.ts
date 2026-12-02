@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DT,actor,athletic,bases,cancel,createGame,distance,drills,lane,parseRecord,passTo,pause,plan,record,requestBall,runTo,setAxis,setDestination,start,tick,type Drill,type Role} from '../src/engine';
+function steps(g:ReturnType<typeof createGame>,n:number){for(let i=0;i<n;i++)tick(g);return g;}
+
+test('随机局面可重复，同种子相同、不同种子不同',()=>{
+ for(const d of Object.keys(drills) as Drill[]){const role=drills[d].roles[0];assert.deepEqual(createGame(d,role,12),createGame(d,role,12));assert.notDeepEqual(createGame(d,role,12).actors,createGame(d,role,13).actors);}
+ assert.throws(()=>createGame('advance','1B'));assert.throws(()=>createGame('relay','2B',NaN));
+});
+test('准备和暂停不推进任何位置、时钟或事件',()=>{
+ const g=createGame('rundown','R');let snapshot=structuredClone(g);steps(g,100);assert.deepEqual(g,snapshot);
+ start(g);setAxis(g,{x:-1,y:1});steps(g,10);pause(g);snapshot=structuredClone(g);steps(g,100);assert.deepEqual(g,snapshot);
+});
+test('WASD向量归一化：1秒沿对角最多移动角色速度，不加速',()=>{
+ const g=createGame('relay','RF');start(g);const p={...actor(g,'RF').p};setAxis(g,{x:1,y:1});steps(g,50);assert.ok(Math.abs(distance(p,actor(g,'RF').p)-5.6)<1e-7);
+});
+test('点击目的地不瞬移，键盘移动接管并清除旧目的地',()=>{
+ const g=createGame('relay','RF');start(g);const p={...actor(g,'RF').p};setDestination(g,{x:p.x-5,y:p.y});assert.deepEqual(actor(g,'RF').p,p);steps(g,10);assert.ok(Math.abs(distance(p,actor(g,'RF').p)-1.12)<1e-7);setAxis(g,{x:0,y:1});assert.equal(g.intent,null);cancel(g);const stopped={...actor(g,'RF').p};steps(g,10);assert.deepEqual(actor(g,'RF').p,stopped);
+});
+test('跑垒通道限制不允许任意穿越内野',()=>{const p=lane({x:-80,y:0});assert.ok(distance(p,bases.second)<=2.5+1e-7);});
+test('传球需要球权，无球与传自己均拒绝',()=>{
+ const g=createGame('rundown','2B');start(g);assert.equal(passTo(g,'P'),false);assert.equal(g.pass,null);
+ const h=createGame('rundown','1B');start(h);assert.equal(passTo(h,'1B'),false);assert.equal(passTo(h,'R'),false);
+});
+test('传球准备有时间，取消不会放出球；释放后不可撤回',()=>{
+ const g=createGame('rundown','1B');start(g);actor(g,'1B').p={x:15,y:17};assert.equal(passTo(g,'P'),true);steps(g,10);assert.equal(g.ball.owner,'1B');cancel(g);assert.equal(g.pass,null);assert.equal(g.ball.owner,'1B');
+ assert.equal(passTo(g,'P'),true);steps(g,25);assert.equal(g.pass?.phase,'flight');assert.equal(g.ball.owner,null);cancel(g);assert.equal(g.pass?.phase,'flight');
+});
+test('传球飞行按距离/速度推进，接稳才交球权',()=>{
+ const g=createGame('relay','2B');start(g);g.ball.owner='2B';g.ball.stage='held';actor(g,'2B').p={x:0,y:60};actor(g,'SS').p={x:0,y:40};assert.ok(passTo(g,'SS'));
+ for(let i=0;i<100&&g.pass?.phase!=='flight';i++)tick(g);assert.equal(g.pass?.duration,1);const t=g.time;steps(g,25);assert.ok(g.time-t<1);assert.equal(g.ball.owner,null);steps(g,26);assert.equal(g.ball.owner,'SS');
+});
+test('要球不是强制传球，位置不合适时拒绝并说明',()=>{
+ const g=createGame('relay','2B');start(g);g.ball.owner='CF';actor(g,'2B').p={x:-30,y:0};requestBall(g);assert.equal(g.pass,null);assert.match(g.notice,/未获响应/);assert.equal(g.metrics.requests,1);
+ plan(g);actor(g,'2B').p={...actor(g,'2B').target};requestBall(g);assert.equal(g.pass?.to,'2B');assert.equal(g.metrics.accepted,1);
+});
+test('滑扑仅限近垒，动作锁定且有冷却，不允许连发',()=>{
+ const g=createGame('advance','R');start(g);athletic(g,'slide');assert.equal(g.motion,null);actor(g,'R').p={x:bases.second.x+2,y:bases.second.y-2};g.runnerLeft=true;athletic(g,'dive');assert.equal(g.motion?.kind,'dive');const target={...g.motion!.target};runTo(g,'first');assert.deepEqual(g.motion!.target,target);athletic(g,'slide');assert.equal(g.motion!.kind,'dive');steps(g,50);assert.equal(g.status,'ended');assert.match(g.outcome,/二垒/);
+});
+test('自动队友接自由球、安排回传，守备不瞬移',()=>{
+ const g=createGame('advance','R',41);start(g);for(let i=0;i<800&&g.status==='playing';i++){const before=g.actors.map(a=>({...a.p}));tick(g);g.actors.forEach((a,j)=>assert.ok(distance(a.p,before[j])<=a.speed*DT+1e-7));}
+ assert.ok(g.events.some(e=>e.text.includes('接稳球')));assert.ok(g.metrics.throws>=1);assert.ok(g.events.some(e=>e.text.includes('SS 接稳球')));
+});
+test('退出通道在出手后才执行，轮转保留速度约束',()=>{
+ const g=createGame('rundown','SS');start(g);g.ball.owner='1B';actor(g,'1B').p={x:13,y:19};assert.ok(passTo(g,'2B',true));steps(g,10);assert.equal(actor(g,'1B').rotation,undefined);for(let i=0;i<100&&g.pass?.phase!=='flight';i++)tick(g);assert.ok(actor(g,'1B').rotation);assert.equal(actor(g,'1B').rotation!.phase,'exit');const before={...actor(g,'1B').p};steps(g,5);assert.ok(distance(before,actor(g,'1B').p)<=.56+1e-7);
+});
+test('固定步长连续与分组执行完全一致',()=>{
+ const a=createGame('relay','RF',321),b=createGame('relay','RF',321);start(a);start(b);setAxis(a,{x:-1,y:0});setAxis(b,{x:-1,y:0});steps(a,150);for(let i=0;i<15;i++)steps(b,10);assert.deepEqual(a,b);
+});
+test('电脑交球不能清除玩家跑垒目的地，冲二垒可以正常结束',()=>{
+ const g=createGame('advance','R',20261202);start(g);runTo(g,'second');steps(g,300);assert.equal(g.status,'ended');assert.match(g.outcome,/安全到达二垒/);assert.ok(g.time<5);assert.ok(g.metrics.throws>0);
+});
+test('接球队员离开点位不会隔空持球',()=>{
+ const g=createGame('relay','SS');start(g);g.ball.owner='2B';g.ball.stage='held';actor(g,'2B').p={x:0,y:60};assert.ok(passTo(g,'SS',true));for(let i=0;i<100&&g.pass?.phase!=='flight';i++)tick(g);setAxis(g,{x:1,y:0});steps(g,70);assert.notEqual(g.ball.owner,'SS');assert.ok(g.events.some(e=>e.text.includes('球落地')));
+});
+test('回放记录可导入、非法内容拒绝，不执行任何内容',()=>{
+ const g=createGame('rundown','R');start(g);runTo(g,'second');steps(g,400);const r=record(g);assert.deepEqual(parseRecord(JSON.stringify(r)),r);
+ const bad=structuredClone(r);bad.frames[0].actors[0].p.x=Infinity;assert.throws(()=>parseRecord(JSON.stringify(bad)));assert.throws(()=>parseRecord('{"version":2}'));assert.throws(()=>parseRecord('x'.repeat(2_000_001)));
+});
+test('所有练习/角色/随机种子都有有限结局，数字有限且不溢出场地',()=>{
+ for(const drill of Object.keys(drills) as Drill[])for(const role of drills[drill].roles)for(const seed of [1,37,208]){
+  const g=createGame(drill,role as Role,seed);start(g);if(role==='R')runTo(g,'second');steps(g,2300);assert.equal(g.status,'ended',`${drill}/${role}/${seed}`);assert.ok(g.time<=45.01);assert.ok(g.frames.length<=901);for(const a of g.actors)assert.ok(Number.isFinite(a.p.x)&&Number.isFinite(a.p.y));parseRecord(JSON.stringify(record(g)));
+ }
+});
