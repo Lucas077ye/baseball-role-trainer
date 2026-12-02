@@ -21,3 +21,8 @@ test('命中在启动结束立刻结算而非延后；启动阶段可以暂停',
 
 import {batTip} from '../src/duel/motion';
 test('挥棒接触位置与速度连续，启动收势不跳变',()=>{const a={x:410,y:220},b={x:500,y:310},h=.00001;assert.deepEqual(batTip(a,b,-M.SWING_STARTUP,1),a);assert.deepEqual(batTip(a,b,0,1),b);const l=batTip(a,b,-h,1),r=batTip(a,b,h,1);assert.ok(Math.abs((b.x-l.x)/h-(r.x-b.x)/h)<2);assert.ok(Math.abs((b.y-l.y)/h-(r.y-b.y)/h)<2);assert.deepEqual(batTip(a,b,.32,1),batTip(a,b,1,1));});
+
+import {pitchPose,swingPose,pitchHand} from '../src/duel/motion';
+test('全身动作出手边界连续，出手球从手心离开，收势稳定',()=>{for(const boundary of [.28,.4,.55,.8,1.2]){const a=pitchPose(boundary-.00001),b=pitchPose(boundary+.00001);for(const k of Object.keys(a) as (keyof typeof a)[])assert.ok(Math.abs(a[k]-b[k])<.01);const l=pitchHand({x:500,y:156},boundary-.00001,.58),r=pitchHand({x:500,y:156},boundary+.00001,.58);assert.ok(Math.hypot(l.x-r.x,l.y-r.y)<.01);}assert.deepEqual(pitchHand({x:500,y:156},.8,.58),{x:500,y:159});assert.deepEqual(pitchPose(2),pitchPose(3));const before=swingPose(-M.SWING_STARTUP,1),idle=swingPose(null,1);assert.deepEqual(before,idle);assert.deepEqual(swingPose(.4,1),swingPose(1,1));});
+
+test('投手视角正中直球持续接近本垒，随挥绕肩回收不向外拉长',()=>{let previous=Infinity;for(let i=0;i<=100;i++){const t=i/100,p=project('pitch',{x:0,y:2.8*(1-t)},t);assert.ok(p.y<=previous+1e-9);previous=p.y;}const rest={x:410,y:220},contact={x:500,y:310};assert.ok(batTip(rest,contact,.32,1).x<contact.x);});
