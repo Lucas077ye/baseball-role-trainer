@@ -66,3 +66,29 @@ test('所有练习/角色/随机种子都有有限结局，数字有限且不溢
 test('玩家追击中可沿跑者所在方向传球，提示风险而不禁止',()=>{
  const g=createGame('rundown','1B');start(g);actor(g,'2B').p={...bases.second};setAxis(g,{x:-1,y:1});steps(g,8);assert.ok(passTo(g,'2B'));assert.match(g.notice,/线路附近/);assert.equal(g.pass?.phase,'prepare');assert.equal(g.ball.owner,'1B');steps(g,24);assert.equal(g.pass?.phase,'flight');assert.equal(g.metrics.playerThrows,1);assert.equal(passTo(g,'P'),false);
 });
+
+test('夹杀真实往返：二垒回传、P和SS接替，原一垒手再次接球',()=>{
+ const g=createGame('rundown','R');actor(g,'R').p={x:9.7,y:29};start(g);runTo(g,'second');
+ for(let i=0;i<650&&g.status==='playing';i++){
+  if(g.pass?.phase==='flight'){const goal=distance(g.pass.point,bases.first)<distance(g.pass.point,bases.second)?'second':'first';if(g.runnerGoal!==goal)runTo(g,goal);}
+  const before=g.actors.map(a=>({...a.p}));tick(g);g.actors.forEach((a,j)=>assert.ok(distance(a.p,before[j])<=a.speed*DT+1e-7));
+ }
+ const log=g.events.map(e=>e.text).join(' / ');assert.match(log,/2B → P/);assert.match(log,/P → SS/);assert.match(log,/SS → 1B/);assert.match(log,/1B 接稳球/);
+});
+test('传出后返回原垒后侧，到位解除补位且两端职责不交叉',()=>{
+ const g=createGame('rundown','R');start(g);actor(g,'1B').p={x:13,y:19};assert.ok(passTo(g,'2B',true));for(let i=0;i<100&&g.pass?.phase!=='flight';i++)tick(g);
+ const a=actor(g,'1B'),rot=a.rotation!;assert.ok(distance(rot.end,bases.first)<6);assert.ok(distance(rot.end,bases.second)>25);
+ a.p={...rot.end};rot.phase='cover';plan(g);assert.equal(a.rotation,undefined);assert.ok(distance(a.target,bases.first)<6);assert.ok(distance(actor(g,'SS').target,bases.second)<6);
+});
+test('二垒挡线时主动侧移并恢复回传，而非永久拒传',()=>{
+ const g=createGame('rundown','R');start(g);g.ball.owner='2B';g.ball.stage='held';actor(g,'2B').p={x:-1.7678,y:bases.second.y-1.7678};actor(g,'R').p={x:bases.first.x/2-1.7678,y:(bases.first.y+bases.second.y)/2-1.7678};g.handled=-1;runTo(g,'first');
+ let moved=false;for(let i=0;i<150&&g.status==='playing';i++){tick(g);if(actor(g,'2B').task==='侧移打开回传线路')moved=true;}
+ assert.ok(g.events.some(e=>e.text.includes('2B →')));assert.ok(moved);
+});
+test('跑者停在中途时优先追击触杀，不能无限来回传球',()=>{
+ const g=createGame('rundown','R');actor(g,'R').p={x:9.7,y:29};start(g);steps(g,500);assert.equal(g.status,'ended');assert.match(g.outcome,/触杀/);assert.equal(g.metrics.throws,0);
+});
+test('夹杀漏传自由球有人继续追球，玩家补位不被自动代跑',()=>{
+ const g=createGame('rundown','1B');start(g);const p={...actor(g,'1B').p};actor(g,'1B').rotation={exit:{x:p.x-3,y:p.y-3},end:{x:p.x+2,y:p.y-4},phase:'exit'};steps(g,5);assert.deepEqual(actor(g,'1B').p,p);
+ g.ball.owner=null;g.ball.stage='ground';g.ball.p={x:8,y:25};g.ball.end={...g.ball.p};g.ball.groundSpeed=0;plan(g);assert.ok(g.actors.some(a=>a.task==='捡回漏传球'));
+});

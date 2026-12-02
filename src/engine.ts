@@ -75,18 +75,30 @@ export function requestBall(g:Game){
  if(passTo(g,g.role,true)){g.metrics.accepted++;log(g,'队友回应要球，准备接球。','decision');}
 }
 function task(a:Actor,p:V,text:string){a.target={...p};a.task=text;}
+const rundownSide=(id:Role):'first'|'second'=>id==='1B'||id==='P'?'first':'second';
+const laneNormal=()=>{const u=unit(sub(bases.second,bases.first));return {x:-u.y,y:u.x};};
+function receivingPoint(base:'first'|'second'){return add(bases[base],mul(laneNormal(),2.5));}
+function backupPoint(base:'first'|'second'){const u=unit(sub(bases.second,bases.first));return add(add(bases[base],mul(u,base==='first'?-3:3)),mul(laneNormal(),3.5));}
 function endpoint(g:Game,base:'first'|'second',owner:Role):Actor {
- const assigned=g.actors.filter(a=>a.id!=='R'&&a.id!==owner&&!['LF','CF','RF','C','3B'].includes(a.id)&&!a.rotation);
- return (assigned.length?assigned:g.actors.filter(a=>a.id!==owner&&a.id!=='R')).sort((a,b)=>distance(a.p,bases[base])-distance(b.p,bases[base])||a.id.localeCompare(b.id))[0];
+ const ids:Role[]=base==='first'?['1B','P']:['2B','SS'];
+ const available=ids.map(id=>actor(g,id)).filter(a=>a.id!==owner&&a.id!==g.pass?.from);
+ return available.sort((a,b)=>{
+  const score=(x:Actor)=>distance(x.p,receivingPoint(base))+(x.rotation?8:0)+(x.id===g.role&&distance(x.p,receivingPoint(base))>5?30:0);
+  return score(a)-score(b)||a.id.localeCompare(b.id);
+ })[0]??actor(g,ids.find(id=>id!==owner)!);
 }
 export function plan(g:Game){
  const runner=actor(g,'R');
  if(g.drill==='rundown'){
   const owner=g.ball.owner;
-  for(const id of positions){const a=actor(g,id);if(a.rotation){const rot=a.rotation;if(rot.phase==='exit'&&distance(a.p,rot.exit)<.08)rot.phase='cover';task(a,rot.phase==='exit'?rot.exit:rot.end,rot.phase==='exit'?'退出跑垒通道':'轮转接替');}}
-  for(const base of ['first','second'] as const){const a=endpoint(g,base,owner??g.pass?.to??'1B');if(!a.rotation)task(a,add(bases[base],{x:-1.5,y:-1.5}),'守'+(base==='first'?'一':'二')+'垒端');}
+  for(const id of ['1B','P','2B','SS'] as Role[]){const a=actor(g,id);if(a.rotation){const rot=a.rotation;if(rot.phase==='exit'&&distance(a.p,rot.exit)<.08)rot.phase='cover';if(rot.phase==='cover'&&distance(a.p,rot.end)<.15){task(a,rot.end,'原垒后方保护');a.rotation=undefined;}else task(a,rot.phase==='exit'?rot.exit:rot.end,rot.phase==='exit'?'退出跑垒通道':'返回原垒后侧');}}
+  for(const base of ['first','second'] as const){
+   const receiver=endpoint(g,base,owner??g.pass?.to??'1B');
+   for(const id of (base==='first'?['1B','P']:['2B','SS']) as Role[]){const a=actor(g,id);if(a.id===owner||a.id===g.pass?.from||a.id===g.pass?.to||a.rotation)continue;task(a,a===receiver?receivingPoint(base):backupPoint(base),a===receiver?'守'+(base==='first'?'一':'二')+'垒端接球':'原垒后方保护');}
+  }
+  if(!owner&&!g.pass){const nearest=g.actors.filter(a=>a.id!=='R').sort((a,b)=>distance(a.p,g.ball.p)-distance(b.p,g.ball.p))[0];nearest.rotation=undefined;task(nearest,g.ball.p,'捡回漏传球');}
   task(actor(g,'CF'),{x:-7,y:48},'二垒后方保护');task(actor(g,'RF'),{x:30,y:24},'一垒后方保护');
-  if(owner&&!g.pass){const a=actor(g,owner);a.rotation=undefined;task(a,distance(a.p,runner.p)<2?runner.p:add(runner.p,{x:-1.5,y:-1.5}),'持球追击');}
+  if(owner&&!g.pass){const a=actor(g,owner);a.rotation=undefined;task(a,distance(a.p,runner.p)<3?runner.p:add(runner.p,{x:-1.5,y:-1.5}),'持球追击');}
  }else{
   const landing=g.ball.stage==='loft'?g.ball.end:g.ball.p;
   const primary=!g.ball.owner&&!g.pass?g.actors.filter(a=>a.id!=='R').sort((a,b)=>distance(a.p,landing)-distance(b.p,landing))[0]:null;
@@ -114,8 +126,20 @@ function automaticPass(g:Game){
  const holder=actor(g,id),runner=actor(g,'R');
  if(g.drill==='rundown'){
   const ahead=project(holder.p)>project(runner.p),goal=ahead?'first':'second',gap=distance(holder.p,runner.p);
-  if(gap<7||g.time-g.handled>2.2){const receiver=endpoint(g,goal,id);if(receiver.id===g.role&&distance(receiver.p,receiver.target)>6)return;
-   if(passTo(g,receiver.id,true,add(bases[goal],{x:-1.5,y:-1.5})))g.autoPassWait=g.time+.7;}
+  if(g.role==='R'&&!g.intent&&Math.hypot(g.axis.x,g.axis.y)<.01&&!g.motion)return;
+  if(gap<=1.4)return; // Reachable tag takes priority over another exchange.
+  if(gap<7||g.time-g.handled>1.2||distance(runner.p,bases[goal])<10){
+   const receiver=endpoint(g,goal,id),point=receiver.id===g.role?receiver.p:receivingPoint(goal);
+   if(receiver.id===g.role&&distance(receiver.p,receivingPoint(goal))>5)return;
+   if(!clearLane(g,holder.p,point)){
+    // Create an open throwing lane instead of silently rejecting every future attempt.
+    const n=laneNormal(),u=unit(sub(bases.second,bases.first));
+    const t=Math.max(0,Math.min(1,project(holder.p)));
+    task(holder,add(add(bases.first,mul(u,t*BAG)),mul(n,4.5)),'侧移打开回传线路');
+    return;
+   }
+   if(passTo(g,receiver.id,true,point)){receiver.rotation=undefined;g.autoPassWait=g.time+.7;}
+  }
  }else{
   if(id==='SS')return;
   const target=id==='2B'?'SS':distance(holder.p,bases.second)>35?'2B':'SS';
@@ -124,11 +148,11 @@ function automaticPass(g:Game){
   passTo(g,target,true,target==='SS'?bases.second:r.p);
  }
 }
-function beginRotation(g:Game,from:Role,receive:V){
+function beginRotation(g:Game,from:Role){
  if(g.drill!=='rundown')return;
  const a=actor(g,from),u=unit(sub(bases.second,bases.first)),n={x:-u.y,y:u.x},offset=sub(a.p,bases.first),signed=offset.x*n.x+offset.y*n.y,sign=signed<0?-1:1;
- const exit=add(a.p,mul(n,sign*Math.max(0,2-Math.abs(signed))));const bag=distance(receive,bases.first)<distance(receive,bases.second)?bases.first:bases.second;
- a.rotation={exit,end:add(bag,mul(n,sign*3)),phase:'exit'};
+ const exit=add(a.p,mul(n,sign*Math.max(0,2-Math.abs(signed))));const base=rundownSide(from);
+ a.rotation={exit,end:backupPoint(base),phase:'exit'};
 }
 function possession(g:Game,id:Role){g.ball.owner=id;g.ball.stage='held';g.ball.z=0;g.ball.p={...actor(g,id).p};g.handled=g.time;actor(g,id).rotation=undefined;log(g,`${id} 接稳球，球权已转换。`);}
 export function tick(g:Game){
@@ -152,7 +176,7 @@ export function tick(g:Game){
   if(pass.phase==='prepare'&&pass.age>=.45&&distance(actor(g,pass.to).p,pass.point)<1){
    pass.phase='flight';pass.age=0;pass.start={...actor(g,pass.from).p};pass.duration=(distance(pass.start,pass.point)+.025*Math.max(0,distance(pass.start,pass.point)-35)**2)/20;
    g.metrics.throws++;if(pass.from===g.role)g.metrics.playerThrows++;
-   g.ball.owner=null;g.ball.stage='throw';beginRotation(g,pass.from,pass.point);log(g,`${pass.from} → ${pass.to}，球已出手。`);
+   g.ball.owner=null;g.ball.stage='throw';beginRotation(g,pass.from);log(g,`${pass.from} → ${pass.to}，球已出手。`);
   }
   if(pass.phase==='flight'){
    const t=Math.min(1,pass.age/Math.max(DT,pass.duration));g.ball.p=add(pass.start,mul(sub(pass.point,pass.start),t));g.ball.z=.8+Math.sin(t*Math.PI)*1.2;

@@ -4,11 +4,11 @@ const lessons=[
  ['持球逼跑','1B 举球准备传球，控制速度逼跑；2B 在二垒端准备接球，P 和 SS 保护两端。'],
  ['追击中交球','跑者已向二垒移动，选择 2B 后按 E 或“传球”。无需先停下或走到指定点；仍有出手时间。'],
  ['接稳再追','2B 接稳后追击返向一垒的跑者；1B 先向侧面退出通道，P 补上一垒端。'],
- ['交球后接替','1B 沿通道外侧接替二垒端，SS 保持后方保护。能直接触杀就不必再传；跑者远离时再考虑交球。']
+ ['交球后接替','1B 沿通道外侧返回一垒后侧，P 先接替一垒端；2B 传球后返回二垒后侧，由 SS 接替。能直接触杀就不必再传；跑者远离时再考虑交球。']
 ];
 const poses=[
  [130,360,225,80,420], [190,350,280,85,420],
- [205,330,255,100,420], [300,260,205,105,420], [340,240,185,110,420]
+ [205,330,255,100,420], [130,260,205,105,420], [65,240,185,110,420]
 ];
 export default function RundownDemo({onClose}:{onClose:()=>void}){
  const [time,setTime]=useState(0),[playing,setPlaying]=useState(true);
@@ -23,7 +23,7 @@ export default function RundownDemo({onClose}:{onClose:()=>void}){
   <svg viewBox="0 0 500 245" role="img" aria-label="夹杀示范：持球逼跑、交球、反向追击和侧面补位">
    <rect width="500" height="245" rx="12" fill="#254c41"/><path d="M70 175H430" stroke="#c6aa7e" strokeWidth="36"/>
    {[100,400].map((v,i)=><g key={v}><rect x={v-7} y="168" width="14" height="14" fill="#fff2d5"/><text x={v} y="218" textAnchor="middle" fill="white">{i?'二垒':'一垒'}</text></g>)}
-   {time>=6&&<path d="M205 155V107H350" fill="none" stroke="#f2c777" strokeDasharray="5 5"/>}
+   {time>=6&&<path d="M205 155V107H65" fill="none" stroke="#f2c777" strokeDasharray="5 5"/>}
    {['1B','2B','R','P','SS'].map((id,i)=><g key={id} transform={`translate(${x[i]} ${i===0?y1:i===2?175:i>2?110:155})`}><circle r="18" fill={id==='R'?'#f5aa63':'#85bdd3'} stroke={id===owner?'#ffe1a3':'#d8edf0'} strokeWidth="3"/><text textAnchor="middle" dominantBaseline="central" fill="#153043" fontWeight="bold">{id}</text></g>)}
    <circle cx={ballX+8} cy={flight?140:owner==='1B'?y1-14:141} r="6" fill="white" stroke="#14291f" strokeWidth="2"/>
   </svg>
