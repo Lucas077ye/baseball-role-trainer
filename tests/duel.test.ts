@@ -18,3 +18,6 @@ test('双视角选点往返、左右相反与球终点一致',()=>{for(const mod
 test('固定启动后击球；反馈暂停与计数只结算一次',()=>{const g=pitch();g.age=1.05-M.SWING_STARTUP;M.swing(g);assert.ok(Math.abs(M.evaluate(g).timing)<1e-10);const h=pitch();steps(h,131);assert.equal(h.phase,'feedback');assert.equal(h.strikes,1);h.paused=true;const copy=structuredClone(h);steps(h,100);assert.deepEqual(h,copy);h.paused=false;steps(h,100);assert.equal(h.phase,'result');assert.equal(h.strikes,1);assert.equal(h.history.length,1);});
 
 test('命中在启动结束立刻结算而非延后；启动阶段可以暂停',()=>{const g=pitch();g.age=1.05-M.SWING_STARTUP;M.swing(g);steps(g,5);assert.equal(g.phase,'flight');g.paused=true;const before=structuredClone(g);steps(g,50);assert.deepEqual(g,before);g.paused=false;steps(g,7);assert.equal(g.phase,'feedback');assert.equal(g.history.length,1);assert.ok(g.result!.speed>0);steps(g,80);assert.equal(g.history.length,1);});
+
+import {batTip} from '../src/duel/motion';
+test('挥棒接触位置与速度连续，启动收势不跳变',()=>{const a={x:410,y:220},b={x:500,y:310},h=.00001;assert.deepEqual(batTip(a,b,-M.SWING_STARTUP,1),a);assert.deepEqual(batTip(a,b,0,1),b);const l=batTip(a,b,-h,1),r=batTip(a,b,h,1);assert.ok(Math.abs((b.x-l.x)/h-(r.x-b.x)/h)<2);assert.ok(Math.abs((b.y-l.y)/h-(r.y-b.y)/h)<2);assert.deepEqual(batTip(a,b,.32,1),batTip(a,b,1,1));});

@@ -6,12 +6,12 @@ import {Scene} from './Scene';
 import {unproject} from './projection';
 
 export default function DuelApp(){
- const [assist,setAssist]=useState(true);
+ const [assist,setAssist]=useState(false);
  const [mode,setMode]=useState<M.Mode>('bat'),[batting,setBatting]=useState<M.Batting>('normal'),[sensitivity,setSensitivity]=useState(1),[setup,setSetup]=useState(true);
  const [initial]=useState(()=>M.create('bat')),game=useRef(initial),[,paint]=useState(0),refresh=()=>paint(n=>n+1),g=game.current;
  const drag=useRef<{x:number;y:number;aim:M.Point}|null>(null),svg=useRef<SVGSVGElement>(null);
- useEffect(()=>{let id=0,last=performance.now(),acc=0,draw=0;const loop=(now:number)=>{acc+=Math.min(.08,(now-last)/1000);last=now;if(phonePortrait()&&game.current.phase!=='ready')game.current.paused=true;
-  while(acc>=M.STEP){M.tick(game.current);acc-=M.STEP;}if(now-draw>15){refresh();draw=now;}id=requestAnimationFrame(loop);};id=requestAnimationFrame(loop);return()=>cancelAnimationFrame(id);},[]);
+ useEffect(()=>{let id=0,last=performance.now(),acc=0;const loop=(now:number)=>{acc+=Math.min(.08,(now-last)/1000);last=now;if(phonePortrait()&&game.current.phase!=='ready')game.current.paused=true;
+  while(acc>=M.STEP){M.tick(game.current);acc-=M.STEP;}refresh();id=requestAnimationFrame(loop);};id=requestAnimationFrame(loop);return()=>cancelAnimationFrame(id);},[]);
  useEffect(()=>{const stop=()=>{game.current.paused=true;drag.current=null;refresh();};const hidden=()=>{if(document.hidden)stop();};window.addEventListener('blur',stop);document.addEventListener('visibilitychange',hidden);return()=>{window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',hidden);};},[]);
  const act=(fn:()=>unknown)=>{fn();refresh();};
  const moveAim=(e:React.PointerEvent)=>{if(!drag.current)return;const b=e.currentTarget.getBoundingClientRect();M.aim(g,{x:drag.current.aim.x+(e.clientX-drag.current.x)/b.width*3*sensitivity,y:drag.current.aim.y-(e.clientY-drag.current.y)/b.height*3*sensitivity});refresh();};

@@ -1,6 +1,6 @@
 # 九局 · 角色训练场
 
-独立的单人棒球训练游戏，React + TypeScript + Vite。当前版本 **0.3.0-alpha.3**。
+独立的单人棒球训练游戏，React + TypeScript + Vite。当前版本 **0.3.0-alpha.4**。
 
 [打开游戏](https://lucas077ye.github.io/baseball-role-trainer/) · [PVE随机挑战](https://lucas077ye.github.io/baseball-role-trainer/?mode=pve) · [三步教学](https://lucas077ye.github.io/baseball-role-trainer/?mode=learn)
 

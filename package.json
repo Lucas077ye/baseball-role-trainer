@@ -1,6 +1,6 @@
 {
   "name": "baseball-role-trainer",
-  "version": "0.3.0-alpha.3",
+  "version": "0.3.0-alpha.4",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.11.0",
