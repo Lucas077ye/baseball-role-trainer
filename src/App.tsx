@@ -18,7 +18,7 @@ export default function App(){
  useEffect(()=>{
   let previous=performance.now(),id=0,paint=0;
   const frame=(now:number)=>{const delta=Math.min(.1,(now-previous)/1000);previous=now;
-   if(game.current.status==='playing'){accumulated.current+=delta;while(accumulated.current>=DT){tick(game.current);accumulated.current-=DT;}if(now-paint>32){refresh();paint=now;}}
+   if(game.current.status==='playing'){accumulated.current+=delta;while(accumulated.current>=DT){tick(game.current);accumulated.current-=DT;}if(game.current.status!=='playing'||now-paint>32){refresh();paint=now;}}
    else accumulated.current=0;
    id=requestAnimationFrame(frame);
   };id=requestAnimationFrame(frame);return ()=>cancelAnimationFrame(id);
