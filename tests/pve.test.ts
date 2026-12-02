@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeScenario} from '../src/pve/scenarios';
+import {makeScenario,selectScenario,type Family,type Side,type Difficulty} from '../src/pve/scenarios';
 import {create,start,pause,tick,setAxis,go,aim,throwBall,body,passTarget,runnerPoint,advance,recommended,plan,STEP,type State} from '../src/pve/engine';
 import {distance,bases} from '../src/engine';
 const steps=(g:State,n:number)=>{for(let i=0;i<n;i++)tick(g);};
@@ -24,3 +24,7 @@ test('R5 回垒申诉与封杀分开，回垒完成可再进垒',()=>{const g=cr
 test('R5 首次偏传落地后重新选主接者，球权不能隔空转移',()=>{const g=create(makeScenario(3,'defend','club','error'));start(g);g.ball.owner='CF';g.ball.stage='held';g.controlled='CF';body(g,'CF').p={x:0,y:60};body(g,'2B').p={x:0,y:45};assert.ok(throwBall(g,'2B'));assert.equal(g.pass?.error,true);for(let i=0;i<200&&g.pass;i++)tick(g);assert.equal(g.ball.owner,null);assert.equal(g.ball.stage,'ground');assert.ok(g.events.some(e=>e.text.includes('漏传')));assert.equal(g.errorUsed,true);});
 
 test('R5 两出局接杀必须直接结束半局',()=>{const g=create(makeScenario(3,'attack','club','fly'));start(g);g.outs=2;g.tick=50;g.time=1;g.ball.p={x:0,y:65};g.ball.v={x:0,y:0};g.ball.age=g.ball.flight-.06;body(g,'CF').p={...g.ball.p};tick(g);assert.equal(g.outs,3);assert.equal(g.status,'ended');assert.equal(g.outcome,'第三出局 · 接杀');});
+
+test('R6 相邻种子覆盖四模板和三出局数，同局再试稳定',()=>{const families=new Set(),outs=new Set();for(let seed=0;seed<100;seed++){const a=selectScenario(seed,'attack','club','random');assert.deepEqual(a,selectScenario(seed,'attack','club','random'));families.add(a.family);outs.add(a.outs);}assert.equal(families.size,4);assert.equal(outs.size,3);assert.throws(()=>makeScenario(1,'attack','constructor' as Difficulty));});
+test('R6 四模板、双阵营、三难度的完整时钟有界，球权位置一致',()=>{for(const family of ['ground','outfield','fly','error'] as Family[])for(const side of ['attack','defend'] as Side[])for(const difficulty of ['rookie','club','challenge'] as Difficulty[])for(let seed=0;seed<4;seed++){const g=create(makeScenario(seed,side,difficulty,family));start(g);if(side==='attack')advance(g,1);for(let i=0;i<2251&&g.status==='playing';i++)tick(g);assert.equal(g.status,'ended',JSON.stringify(g.scenario));assert.ok(g.outs>=0&&g.outs<=3);assert.ok(g.runner.progress>=g.scenario.runnerStart&&g.runner.progress<=4);assert.ok(Math.hypot(g.ball.p.x,g.ball.p.y)<=100);if(g.ball.owner)assert.ok(distance(g.ball.p,body(g,g.ball.owner).p)<.01);assert.ok(g.frames.length<=1001);}});
+test('R6 外野安全停垒有结算，接杀回垒后不等待超时',()=>{for(const family of ['outfield','fly'] as Family[]){const g=create(makeScenario(7,'attack','club',family));start(g);g.runner.progress=family==='fly'?1:2;g.ball.owner='CF';g.ball.stage='held';g.caught=family==='fly';g.runner.retouch=g.caught;g.runner.retouched=g.caught;steps(g,80);assert.equal(g.status,'ended');assert.equal(g.success,true);assert.ok(g.time<2);}});
